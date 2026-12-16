@@ -32,7 +32,7 @@ PERFORMANCE OF THIS SOFTWARE.
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
- */const We=(typeof window!=="undefined"&&window.location?window.location.host:(typeof window!=="undefined"&&window.location?window.location.host:(typeof window!=="undefined"&&window.location?window.location.host:(typeof window!=="undefined"&&window.location?window.location.host:(typeof window!=="undefined"&&window.location?window.location.host:"firebasestorage.googleapis.com"))))),Ie="storageBucket",$i=2*60*1e3,Ui=10*60*1e3;/**
+ */const We=(typeof window!=="undefined"&&window.location?window.location.host:(typeof window!=="undefined"&&window.location?window.location.host:(typeof window!=="undefined"&&window.location?window.location.host:(typeof window!=="undefined"&&window.location?window.location.host:(typeof window!=="undefined"&&window.location?window.location.host:(typeof window!=="undefined"&&window.location?window.location.host:(typeof window!=="undefined"&&window.location?window.location.host:(typeof window!=="undefined"&&window.location?window.location.host:"firebasestorage.googleapis.com")))))))),Ie="storageBucket",$i=2*60*1e3,Ui=10*60*1e3;/**
  * @license
  * Copyright 2017 Google LLC
  *

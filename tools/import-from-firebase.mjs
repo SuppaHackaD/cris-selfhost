@@ -30,6 +30,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import readline from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 
@@ -103,6 +104,7 @@ AVANÇADO
   --project <id>        projeto do Firestore (padrão: ${DEFAULTS.project})
   --api-key <chave>     API key (padrão: a do próprio C.R.I.S.)
   --page-size <n>       página por requisição (padrão: ${DEFAULTS.pageSize})
+  --no-images           não baixa as fotos/imagens do Firebase Storage
   --quiet               menos saída
   --help                esta ajuda
 
@@ -178,6 +180,7 @@ function parseArgs(argv) {
       case '--from': o.from = path.resolve(process.cwd(), next(a)); break;
       case '--public-only': o.publicOnly = true; break;
       case '--no-accounts': o.noAccounts = true; break;
+      case '--no-images': o.noImages = true; break;
       case '--replace': o.replace = true; break;
       case '--force': o.force = true; break;
       case '--dry-run': o.dryRun = true; break;
@@ -546,6 +549,80 @@ function printEstimate(rows, opts) {
 }
 
 /* ------------------------------------------------------------------ */
+/* imagens do Firebase Storage                                         */
+/* ------------------------------------------------------------------ */
+
+// Fotos de perfil, de campanha e de ameaças ficam no Firebase Storage e os
+// documentos só guardam a URL (https://firebasestorage.googleapis.com/...).
+// Aqui elas são baixadas para data/uploads/ (mesmo lugar que o servidor local
+// usa) — o fs-client reescreve a URL para o host local na hora de ler.
+const STORAGE_URL_RE = /^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/([^/]+)\/o\/([^?#]+)(?:\?([^#]*))?$/;
+
+function collectStorageUrls(docs) {
+  const urls = new Map();
+  const walk = (v) => {
+    if (typeof v === 'string') {
+      const m = STORAGE_URL_RE.exec(v);
+      if (m) {
+        urls.set(v, {
+          bucket: decodeURIComponent(m[1]),
+          objectPath: decodeURIComponent(m[2]),
+          query: m[3] || '',
+        });
+      }
+    } else if (Array.isArray(v)) {
+      for (const x of v) walk(x);
+    } else if (v && typeof v === 'object') {
+      for (const k in v) walk(v[k]);
+    }
+  };
+  for (const rec of Object.values(docs)) walk(rec.data);
+  return urls;
+}
+
+async function downloadStorageImages(db, opts) {
+  const urls = collectStorageUrls(db.docs);
+  const out = { found: urls.size, downloaded: 0, skipped: 0, failed: 0, bytes: 0 };
+  if (!urls.size) return out;
+
+  const uploadsRoot = path.join(path.dirname(opts.out), 'uploads');
+  const safeBucket = (b) => b.replace(/[^A-Za-z0-9._-]/g, '_');
+  let i = 0;
+  process.stdout.write(`\r  [imagens] ${urls.size} imagem(ns) referenciada(s) no Storage`);
+  for (const [url, info] of urls) {
+    i++;
+    const key = `${info.bucket}/${info.objectPath}`;
+    const rel = info.objectPath.split('/').filter(s => s && s !== '.' && s !== '..').join('/');
+    const abs = path.join(uploadsRoot, safeBucket(info.bucket), rel);
+    if (db.files[key] && fs.existsSync(abs)) { out.skipped++; continue; }
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const buf = Buffer.from(await resp.arrayBuffer());
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      fs.writeFileSync(abs, buf);
+      const now = new Date().toISOString();
+      db.files[key] = {
+        contentType: (resp.headers.get('content-type') || 'application/octet-stream').split(';')[0],
+        size: buf.length,
+        md5Hash: crypto.createHash('md5').update(buf).digest('base64'),
+        generation: String(Date.now()),
+        timeCreated: now,
+        updated: now,
+        token: new URLSearchParams(info.query).get('token') || crypto.randomUUID(),
+      };
+      out.downloaded++;
+      out.bytes += buf.length;
+    } catch (e) {
+      out.failed++;
+    }
+    if (!opts.quiet && i % 10 === 0) process.stdout.write(`\r  [imagens] ${i}/${urls.size} (${fmtBytes(out.bytes)})      `);
+  }
+  if (!opts.quiet) process.stdout.write('\r  [imagens] ' + fmtNum(urls.size) + ' referência(s) — ' + fmtNum(out.downloaded) + ' baixada(s)' + (out.failed ? ', ' + out.failed + ' falhou(aram)' : '') + '          \n');
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
 /* importação                                                          */
 /* ------------------------------------------------------------------ */
 
@@ -594,8 +671,14 @@ async function importCollections(source, selection, opts) {
     }
   }
 
+  // imagens referenciadas no Storage
+  db.files = db.files || {};
+  const images = opts.noImages
+    ? { found: 0, downloaded: 0, skipped: 0, failed: 0, bytes: 0 }
+    : await downloadStorageImages(db, opts);
+
   const dbText = saveDb(opts.out, db);
-  return { stats, bytes, accountsCreated, dbBytes: dbText, docsTotal: Object.keys(db.docs).length };
+  return { stats, bytes, accountsCreated, images, dbBytes: dbText, docsTotal: Object.keys(db.docs).length };
 }
 
 /* ------------------------------------------------------------------ */
@@ -796,6 +879,9 @@ async function main() {
   console.log('  ──────────────────────────────────────────────────────────');
   console.log(`    arquivo: ${opts.out} (${fmtBytes(result.dbBytes)}, ${fmtNum(result.docsTotal)} docs no total)`);
   if (result.accountsCreated) console.log(`    contas locais criadas: ${result.accountsCreated}`);
+  if (result.images && result.images.found) {
+    console.log(`    imagens: ${result.images.downloaded} baixada(s)${result.images.skipped ? `, ${result.images.skipped} já tinha(m)` : ''}${result.images.failed ? `, ${result.images.failed} falhou(aram)` : ''}  ${fmtBytes(result.images.bytes)}`);
+  }
   if (opts.userUid) {
     const acc = loadDb(opts.out).accounts[opts.userUid];
     console.log(`\n  Entre no app com a conta: ${acc ? (acc.displayName || '(sem nome)') + (acc.email ? ` <${acc.email}>` : '') : opts.userUid}`);

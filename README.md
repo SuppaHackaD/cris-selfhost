@@ -183,6 +183,7 @@ Opções principais (veja `--help` para a lista completa):
 | `--replace` | substitui o `db.json` em vez de mesclar |
 | `--max-mb <n>` / `--force` | teto de tamanho estimado (padrão 250 MB) / ignora o teto |
 | `--no-accounts` | não cria contas locais a partir de `users` |
+| `--no-images` | não baixa as fotos/imagens do Firebase Storage referenciadas nos documentos |
 
 ### Tamanho (por que "tudo" é relativo)
 
@@ -194,6 +195,11 @@ memória). Por isso:
 - prefira `--user <seu uid/link>`, `--only <grupo>` e/ou `--limit <n>`;
 - o script mostra a contagem e o tamanho estimados antes de baixar e respeita `--max-mb`;
 - cada documento importado funciona normalmente no app — dá para importar aos poucos.
+
+As fotos (perfil, campanha, ameaça, ficha) ficam no Firebase Storage e os documentos só guardam a
+URL. O importador baixa essas imagens para `data/uploads/` e anota em `db.json` → `files`; na hora
+de ler, o `fs-client.js` troca `https://firebasestorage.googleapis.com/...` pelo host local, então
+elas continuam aparecendo offline. Use `--no-images` se quiser só os documentos.
 
 Depois de importar:
 
@@ -217,7 +223,8 @@ Depois de importar:
   (`/agente/:id`) com perícias, ataques, poderes, rituais, inventário e rolagens.
 - Campanhas: criar/editar, convidar jogadores, adicionar agentes, combates, escudo do mestre
   (`/escudo-do-mestre/:id`), logs (`campaignLogs`).
-- Homebrew: ameaças, habilidades, rituais e itens (limite de 50 por usuário, igual ao original).
+- Homebrew: ameaças, habilidades, rituais e itens (limite de 50 por usuário no original; aqui é
+  ilimitado, como todos os benefícios de patente).
 - Mesa virtual (`/mesa-virtual/:id`): cenas com mapa, biblioteca de tokens (inclusive os do
   sistema), camadas/escudo do mestre, rolagens e histórico — **liberada para todo mundo** (veja
   abaixo). Modo Brutal, Oblívio, Invazores, Despertados e telas de stream (`/agente/stream/:id`
@@ -243,8 +250,25 @@ São poucas e todas para conseguir rodar offline:
   router; o patch desliga esse redirecionamento.
 - **Sem anúncios, sem GTM/Analytics, sem Google Fonts/Typekit** — anúncios e rastreadores são
   neutralizados pelo `shim.js`, e as fontes são servidas de `public/fonts/`.
-- **Limites de conta continuam os do original** para quem tem patente 0 (15 fichas, 50 homebrew
-  por conta), já que isso é só lógica do frontend.
+- **Patente: todo mundo é nível máximo (Equipe, 7) e todos os benefícios estão liberados.** No
+  C.R.I.S. oficial a patente era comprada por assinatura no Catarse e liberava: 15 fichas / 6
+  campanhas / 50 homebrews no nível 0; fichas ilimitadas + “ocultar anúncios” a partir de Operador
+  (3); campanhas/homebrews ilimitados e **Mesa Virtual** a partir de Agente Especial (4). Agora não
+  há mais como assinar, então o `patch-bundle.mjs` sobe o `tier` para 7 no primeiro login (contas
+  novas já nascem com 7) e remove a checagem `tier >= 4` da Mesa Virtual. A página local
+  `/__cris/patente` explica isso e lista os níveis originais.
+- **Nenhum link manda para fora sem ser crédito.** Os botões “Patente”/“Adicionar Patente” e o
+  carrossel “Quero Apoiar o C.R.I.S.” apontavam para o Catarse e agora abrem `/__cris/patente`;
+  os links de compartilhar ficha, portrait do OBS (`/agente/stream/:id`) e campanha apontavam para
+  `crisordemparanormal.com` e agora usam o host local (`window.location.origin`). As imagens que
+  vinham do Firebase Storage (`firebasestorage.googleapis.com`) são reescritas para o servidor
+  local pelo `fs-client.js` e baixadas pelo importador para `data/uploads/`. Continuam externos
+  só os créditos: Jambô Editora, “Powered by Soul” (Twitch), Discord, X/@CrisOrdemPrnml e as
+  campanhas dos criadores de conteúdo citadas nas fontes do homebrew.
+- **Sem anúncios, sem GTM/Analytics, sem Google Fonts/Typekit** — anúncios e rastreadores são
+  neutralizados pelo `shim.js`, e as fontes são servidas de `public/fonts/`.
+- **`/assets/*` não fica mais “immutable” no navegador**: os bundles são patchados no lugar (sem
+  mudar o hash do Vite), então o servidor manda `Cache-Control: no-cache` e revalida por ETag.
 - Tudo o mais (rotas, telas, textos, conteúdo oficial embutido nos chunks) é o bundle original,
   sem alterações.
 
@@ -263,9 +287,10 @@ a aplicação, o espelho mantém os bundles originais e intercepta apenas a cama
    `/api/fs/*` — com polling de 1 s para `onSnapshot`.
 3. **`tools/patch-bundle.mjs`** injeta no bundle um bloco que troca as funções importadas do SDK do
    Firebase pelas versões locais (`window.CRIS.fs.*`) e as de login (`signInWithPopup` →
-   `/__cris/login`), aponta o Storage para o servidor local, e libera a Mesa Virtual (remove a
+   `/__cris/login`), aponta o Storage para o servidor local, libera a Mesa Virtual (remove a
    exigência de patente `tier >= 4` e o guard que jogava links diretos de `/mesa-virtual/:id` em
-   `/campanhas`).
+   `/campanhas`) e ajusta a patente (todos no nível 7, links locais em vez do Catarse, links de
+   compartilhar/stream no host local).
 4. **Servidor** (`server/`):
    - `store.mjs` — banco JSON (`data/db.json`) com semântica de coleções/documentos do Firestore
      (tipos, `mapValue`, `arrayValue`, `timestamp`, `increment`, `arrayUnion`, filtros etc.);
@@ -275,8 +300,8 @@ a aplicação, o espelho mantém os bundles originais e intercepta apenas a cama
      `accounts:signInWithIdp`, `securetoken/v1/token`) que o SDK original ainda chama;
    - `storage.mjs` — emula o Firebase Storage (`/v0/b/<bucket>/o`, multipart, `?alt=media`);
    - `login.mjs` — página de login local e fluxo OAuth do Google;
-   - `static.mjs` — arquivos estáticos com fallback de SPA (`index.html`) e cache imutável para
-     `/assets/`.
+   - `static.mjs` — arquivos estáticos com fallback de SPA (`index.html`), páginas locais sem
+     extensão (`/__cris/patente` → `.html`) e `no-cache` para `/assets/`.
 5. **Fontes** — `tools/selfhost-fonts.mjs` baixou Google Fonts e Adobe Typekit para
    `public/fonts/`; o CSS principal importa `google.css` / `typekit.css` locais.
 
@@ -308,7 +333,7 @@ Clone_CHRIS_SelfHosted/
 │   ├── index.html
 │   ├── assets/  img/          bundle, CSS, imagens originais
 │   ├── fonts/                 Google Fonts + Typekit self-hosted
-│   └── __cris/                shim.js · fs-client.js · login-client.js
+│   └── __cris/                shim.js · fs-client.js · login-client.js · patente.html
 ├── tools/
 │   ├── patch-bundle.mjs       injeção do bridge no bundle
 │   ├── selfhost-fonts.mjs     download/reescrita das fontes

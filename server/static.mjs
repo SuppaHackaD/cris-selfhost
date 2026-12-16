@@ -54,18 +54,27 @@ export function serveStatic(req, res, url) {
 
   // SPA fallback
   if (!stat) {
-    const looksLikeAsset = /\.[a-z0-9]{1,8}$/i.test(url.pathname);
-    if (looksLikeAsset) return false; // deixa 404 (ex.: chunk inexistente)
-    file = path.join(PUBLIC, 'index.html');
-    if (!fs.existsSync(file)) return false;
-    stat = fs.statSync(file);
+    // página local sem extensão: /__cris/patente -> /__cris/patente.html
+    const htmlPath = file + '.html';
+    if (!/\.[a-z0-9]{1,8}$/i.test(url.pathname) && fs.existsSync(htmlPath)) {
+      file = htmlPath;
+      stat = fs.statSync(file);
+    } else {
+      const looksLikeAsset = /\.[a-z0-9]{1,8}$/i.test(url.pathname);
+      if (looksLikeAsset) return false; // deixa 404 (ex.: chunk inexistente)
+      file = path.join(PUBLIC, 'index.html');
+      if (!fs.existsSync(file)) return false;
+      stat = fs.statSync(file);
+    }
   }
 
   const ext = path.extname(file).toLowerCase();
   const type = MIME[ext] || 'application/octet-stream';
   const etag = `W/"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+  // os bundles de /assets/ são modificados no lugar (o hash do Vite não muda),
+  // então revalidam pelo ETag em vez de ficar "immutable" no navegador
   const cache = /\/assets\//.test(url.pathname)
-    ? 'public, max-age=31536000, immutable'
+    ? 'no-cache'
     : ext === '.html'
       ? 'no-cache'
       : 'public, max-age=3600';

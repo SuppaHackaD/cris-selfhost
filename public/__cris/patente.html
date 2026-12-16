@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patente — C.R.I.S. self-hosted</title>
+<link rel="icon" type="image/png" href="/assets/cris-icon-CsAI_VB6.png">
+<link rel="stylesheet" href="/fonts/google.css">
+<style>
+  :root {
+    --bg: #121212;
+    --card: #1B1B1B;
+    --line: rgba(255, 255, 255, .1);
+    --text: #fff;
+    --muted: rgba(255, 255, 255, .6);
+    --accent: #A347FF;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font-family: Roboto, system-ui, -apple-system, sans-serif; }
+  a { color: var(--accent); }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 40px 20px 80px; }
+  .back { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; text-decoration: none; color: var(--muted); margin-bottom: 28px; }
+  .back:hover { color: #fff; }
+  h1 { margin: 0; font-size: 34px; letter-spacing: .32em; text-transform: uppercase; }
+  h2 { margin: 44px 0 14px; font-size: 15px; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+  p { margin: 0 0 14px; line-height: 1.65; color: var(--muted); }
+  p strong, p b { color: #fff; font-weight: 500; }
+  .lead { max-width: 760px; }
+  .badge { display: inline-block; margin-top: 14px; padding: 7px 14px; border: 1px solid var(--line); border-radius: 99px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #BFB200; }
+  .tiers { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 14px; }
+  .tier { position: relative; border: 1px solid var(--line); border-radius: 14px; background: var(--card); overflow: hidden; display: flex; flex-direction: column; }
+  .tier img { display: block; width: 100%; height: 190px; object-fit: cover; object-position: center 18%; }
+  .tier .info { padding: 10px 12px 13px; }
+  .tier .n { font-size: 10px; letter-spacing: .2em; color: var(--muted); text-transform: uppercase; }
+  .tier .name { display: flex; align-items: center; gap: 7px; margin-top: 4px; font-size: 13px; line-height: 1.25; }
+  .tier .dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+  .tier .me { position: absolute; top: 8px; right: 8px; background: var(--accent); color: #fff; font-size: 9px; letter-spacing: .12em; padding: 3px 7px; border-radius: 99px; text-transform: uppercase; }
+  .tier.zero { justify-content: center; min-height: 190px; }
+  .benefits { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--card); }
+  .benefits div { display: flex; gap: 12px; align-items: baseline; padding: 13px 16px; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.5; }
+  .benefits div:last-child { border-bottom: 0; }
+  .benefits .k { flex: 0 0 74px; font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+  .benefits .v { color: var(--muted); }
+  .benefits .v b { color: #fff; font-weight: 500; }
+  .ok { color: #2EA802; }
+  .note { border-left: 2px solid var(--accent); padding: 4px 0 4px 14px; font-size: 13px; color: var(--muted); margin-top: 18px; }
+  .credits { margin-top: 54px; padding-top: 22px; border-top: 1px solid var(--line); font-size: 12.5px; color: rgba(255, 255, 255, .45); line-height: 1.8; }
+  .credits a { color: rgba(255, 255, 255, .65); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/">← Voltar para o C.R.I.S.</a>
+
+  <h1>Patente</h1>
+  <div class="badge">Self-hosted · tudo liberado</div>
+
+  <h2>O que era</h2>
+  <p class="lead">
+    A <strong>patente</strong> era a forma de apoiar o C.R.I.S. na época em que o projeto era financiado
+    por assinatura no Catarse (<a href="https://www.catarse.me/crisordemparanormal" target="_blank" rel="noopener">campanha original</a>).
+    Cada nível de apoio dava um benefício a mais dentro do site.
+  </p>
+
+  <h2>O que muda nesta cópia</h2>
+  <p class="lead">
+    O site original está sendo desligado e não há mais como assinar. Portanto, aqui
+    <strong>todo mundo tem a patente máxima (Equipe)</strong> e todos os benefícios ficam liberados —
+    não existe mais compra, limite ou tela pedindo para “tornar-se Agente Especial”.
+  </p>
+
+  <h2>Os níveis originais</h2>
+  <div class="tiers">
+    <div class="tier zero">
+      <div class="info">
+        <div class="n">Patente 0</div>
+        <div class="name"><span class="dot" style="background:#ffffff"></span> Nenhuma</div>
+      </div>
+    </div>
+    <div class="tier">
+      <img src="/img/mundano-no-text-banner-icon.png" alt="Patente 1 — Mundano" loading="lazy">
+      <div class="info">
+        <div class="n">Patente 1</div>
+        <div class="name"><span class="dot" style="background:#FFFFFF"></span> Mundano</div>
+      </div>
+    </div>
+    <div class="tier">
+      <img src="/img/recruta-no-text-banner-icon.png" alt="Patente 2 — Recruta" loading="lazy">
+      <div class="info">
+        <div class="n">Patente 2</div>
+        <div class="name"><span class="dot" style="background:#006BB8"></span> Recruta</div>
+      </div>
+    </div>
+    <div class="tier">
+      <img src="/img/operador-no-text-banner-icon.png" alt="Patente 3 — Operador" loading="lazy">
+      <div class="info">
+        <div class="n">Patente 3</div>
+        <div class="name"><span class="dot" style="background:#2EA802"></span> Operador</div>
+      </div>
+    </div>
+    <div class="tier">
+      <img src="/img/agente-especial-no-text-banner-icon.png" alt="Patente 4 — Agente Especial" loading="lazy">
+      <div class="info">
+        <div class="n">Patente 4</div>
+        <div class="name"><span class="dot" style="background:#BFB200"></span> Agente Especial</div>
+      </div>
+    </div>
+    <div class="tier">
+      <img src="/img/agente-de-elite-no-text-banner-icon.png" alt="Patente 5 — Agente de Elite" loading="lazy">
+      <div class="info">
+        <div class="n">Patente 5</div>
+        <div class="name"><span class="dot" style="background:#CF0078"></span> Agente de Elite</div>
+      </div>
+    </div>
+    <div class="tier">
+      <img src="/img/parceiro-no-text-banner.webp" alt="Patente 6 — Parceiro" loading="lazy">
+      <div class="info">
+        <div class="n">Patente 6</div>
+        <div class="name"><span class="dot" style="background:#00cba8"></span> Parceiro</div>
+      </div>
+    </div>
+    <div class="tier">
+      <span class="me">todos têm</span>
+      <img src="/img/equipe-no-text-banner.webp" alt="Patente 7 — Equipe" loading="lazy">
+      <div class="info">
+        <div class="n">Patente 7</div>
+        <div class="name"><span class="dot" style="background:#7a1fa9"></span> Equipe</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Benefícios aqui</h2>
+  <div class="benefits">
+    <div><span class="k">Fichas</span><span class="v"><b>Ilimitadas</b> — no original eram 15 (e sem limite a partir de Operador)</span></div>
+    <div><span class="k">Campanhas</span><span class="v"><b>Ilimitadas</b> — no original eram 6 (e sem limite a partir de Agente Especial)</span></div>
+    <div><span class="k">Homebrew</span><span class="v"><b>Ilimitado</b> — no original eram 50 por conta (sem limite a partir de Agente Especial)</span></div>
+    <div><span class="k">Mesa Virtual</span><span class="v"><b class="ok">Liberada</b> para todas as campanhas — no original exigia um Agente Especial ou superior entre os jogadores</span></div>
+    <div><span class="k">Anúncios</span><span class="v"><b class="ok">Desligados</b> — os anúncios do site original não existem mais aqui</span></div>
+    <div><span class="k">Visual</span><span class="v"><b>Banner e cor da patente</b> aparecem no perfil e no topo, como no original</span></div>
+  </div>
+
+  <div class="note">
+    Contas criadas nesta cópia já nascem com a patente 7 (Equipe). Usuários importados do C.R.I.S.
+    original guardam o valor de <code>donationAmount</code> que tinham, mas também passam para a patente
+    7 no primeiro login — assim ninguém perde nenhum benefício.
+  </div>
+
+  <div class="credits">
+    C.R.I.S. — Criação e desenvolvimento: Bruno “Soul” Sargi ·
+    <a href="https://www.twitch.tv/powered_by_soul" target="_blank" rel="noopener">Powered by Soul</a> ·
+    Ordem Paranormal © <a href="https://jamboeditora.com.br" target="_blank" rel="noopener">Jambô Editora</a> e seus criadores ·
+    Catarse histórico: <a href="https://www.catarse.me/crisordemparanormal" target="_blank" rel="noopener">catarse.me/crisordemparanormal</a>.
+    Cópia self-hosted feita para preservar o site.
+  </div>
+</div>
+</body>
+</html>

@@ -160,6 +160,8 @@ const VTT_GATES = [
   [/([A-Za-z_$][\w$]*)\.data\(\)\.tier>=4/g, '!0'],
   // CampaignPage:      x.tier>=4 && (W.value=!0)
   [/([A-Za-z_$][\w$]*)\.tier>=4/g, '!0'],
+  // CampaignPage:       click no botão "Mesa Virtual" (W.value ? push vtt : modal)
+  [/([A-Za-z_$][\w$]*\.value)\?(?=[A-Za-z_$][\w$]*\.push\(\{name:"vtt"|window\.open\()/g, '!0?'],
   // guard do router:   includes("mesa-virtual") && e.path==="/"
   [/includes\("mesa-virtual"\)&&[A-Za-z_$][\w$]*\.path==="\/"/g, 'includes("mesa-virtual")&&!1'],
 ];
@@ -178,6 +180,65 @@ function patchVtt() {
     }
   }
   console.log('  vtt: ' + (changed.length ? 'liberado em ' + changed.join(', ') : '(já liberado)'));
+}
+
+/* ------------------------------- patente --------------------------------- */
+
+// No C.R.I.S. oficial a patente era comprada por assinatura no Catarse, e cada
+// nível dava um benefício (ver tabela em public/__cris/patente.html). Agora que
+// o site está saindo do ar não há mais como assinar, então no self-host:
+//  - todo mundo fica com a patente máxima (7, "Equipe"): fichas, campanhas e
+//    homebrews ilimitados, Mesa Virtual liberada e anúncios desligados;
+//  - os links "Patente" / "Adicionar Patente" abrem uma página local
+//    (/__cris/patente) em vez do Catarse;
+//  - links de compartilhamento, portrait do OBS e da campanha usam o host local
+//    em vez de crisordemparanormal.com.
+const SELFHOST_TIER = 7;
+
+const PATENTE_RULES = [
+  // Catarse -> página local da patente
+  [/https:\/\/www\.catarse\.me\/crisordemparanormal/g, '/__cris/patente'],
+  // patente padrão de contas novas (guard do router + template default)
+  [/tier:0,donationAmount:0\}/g, `tier:${SELFHOST_TIER},donationAmount:0}`],
+  // guard do router: normaliza o doc do usuário -> sobe a patente para a máxima
+  [
+    /([A-Za-z_$][\w$]*)\.tier===void 0&&\(\1\.tier=0,([A-Za-z_$][\w$]*)=!0\)/g,
+    `$1.tier!==${SELFHOST_TIER}&&($1.tier=${SELFHOST_TIER},$2=!0)`,
+  ],
+  // botão do perfil
+  [/ Adicionar Patente /g, ' Ver patentes '],
+  // carrossel da home que chamava para o Catarse
+  [
+    /Considere apoiar em nosso Catarse\./g,
+    'Nesta cópia, todos os benefícios das patentes estão liberados.',
+  ],
+  [/ Quero Apoiar o C\.R\.I\.S\. /g, ' Ver patentes '],
+  // links que apontavam para o domínio original
+  [
+    /"https:\/\/crisordemparanormal\.com\/agente\/stream\/"/g,
+    '(window.location.origin+"/agente/stream/")',
+  ],
+  [
+    /"https:\/\/crisordemparanormal\.com\/agente\/"/g,
+    '(window.location.origin+"/agente/")',
+  ],
+  [/"https:\/\/crisordemparanormal\.com\/"/g, '(window.location.origin+"/")'],
+];
+
+function patchPatente() {
+  let changed = [];
+  for (const name of fs.readdirSync(ASSETS)) {
+    if (!name.endsWith('.js')) continue;
+    const full = path.join(ASSETS, name);
+    const before = fs.readFileSync(full, 'utf8');
+    let src = before;
+    for (const [re, rep] of PATENTE_RULES) src = src.replace(re, rep);
+    if (src !== before) {
+      fs.writeFileSync(full, src);
+      changed.push(name);
+    }
+  }
+  console.log('  patente: ' + (changed.length ? 'ajustada em ' + changed.join(', ') : '(já ajustada)'));
 }
 
 /* ------------------------------ index.html ------------------------------ */
@@ -228,6 +289,7 @@ function main() {
 
   patchStorage();
   patchVtt();
+  patchPatente();
   patchHtml();
   console.log('OK');
 }

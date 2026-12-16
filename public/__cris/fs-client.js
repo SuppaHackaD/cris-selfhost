@@ -119,7 +119,17 @@
     return t;
   }
 
+  // URLs antigas do Firebase Storage (fotos de perfil/ameaça/campanha importadas
+  // do C.R.I.S. original) são servidas pelo próprio host local.
+  var STORAGE_ORIGIN = 'https://firebasestorage.googleapis.com';
+  function localUrl(s) {
+    return s.charAt(0) === '/' ? s : s.slice(STORAGE_ORIGIN.length);
+  }
+
   function revive(v) {
+    if (typeof v === 'string') {
+      return v.indexOf(STORAGE_ORIGIN + '/v0/b/') === 0 ? localUrl(v) : v;
+    }
     if (Array.isArray(v)) return v.map(revive);
     if (v && typeof v === 'object') {
       if (Array.isArray(v.__crisTs)) return makeTimestamp(v.__crisTs[0], v.__crisTs[1]);
