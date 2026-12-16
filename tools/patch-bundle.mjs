@@ -17,6 +17,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -62,7 +63,7 @@ const KNOWN = {
 
 function findMainBundle() {
   const html = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');
-  const m = /src="\/assets\/(index-[A-Za-z0-9_-]+\.js)"/.exec(html);
+  const m = /src="\/assets\/(index-[A-Za-z0-9_-]+\.js)(?:\?[^"]*)?"/.exec(html);
   if (!m) throw new Error('bundle principal não encontrado no index.html');
   return m[1];
 }
@@ -136,7 +137,7 @@ function patchStorage() {
   const full = path.join(ASSETS, file);
   let src = fs.readFileSync(full, 'utf8');
   let changed = false;
-  if (src.includes('"firebasestorage.googleapis.com"')) {
+  if (src.includes('"firebasestorage.googleapis.com"') && !src.includes('?window.location.host:"firebasestorage.googleapis.com"')) {
     src = src.replace('"firebasestorage.googleapis.com"', '(typeof window!=="undefined"&&window.location?window.location.host:"firebasestorage.googleapis.com")');
     changed = true;
   }
@@ -257,6 +258,47 @@ function patchHtml() {
   console.log('  index.html: shim injetado');
 }
 
+/* --------------------- cache-bust das URLs de assets -------------------- */
+
+// Os bundles são patchados no lugar (o hash do Vite não muda) e os navegadores
+// que já visitaram o site guardam /assets/* como "immutable" por um ano. Para
+// que um simples reload pegue os arquivos novos (em vez de ficar preso no JS
+// antigo), toda referência a .js de /assets/ ganha um "?v=<hash>".
+// (Só .js: o helper do Vite decide se a dependência é CSS testando
+// dep.endsWith('.css'), então query string em .css quebraria o preload.)
+const ASSET_REF_REL = /(["'])((?:\.\/|assets\/)[\w.\-]+\.js)(\?v=[a-z0-9]{6,})?\1/g;
+const ASSET_REF_ABS = /(["'])(\/assets\/[\w.\-]+\.js)(\?v=[a-z0-9]{6,})?\1/g;
+
+function contentToken() {
+  const hash = crypto.createHash('sha1');
+  const files = fs.readdirSync(ASSETS).filter(n => /\.(js|css)$/.test(n)).sort();
+  for (const name of files) {
+    const body = fs.readFileSync(path.join(ASSETS, name), 'utf8').replace(/\?v=[a-z0-9]{6,}/g, '');
+    hash.update(name).update('\0').update(body).update('\0');
+  }
+  return hash.digest('hex').slice(0, 8);
+}
+
+function bumpAssetUrls() {
+  const token = contentToken();
+  const files = fs.readdirSync(ASSETS).filter(n => /\.(js|css)$/.test(n)).map(n => path.join(ASSETS, n));
+  files.push(path.join(PUBLIC, 'index.html'));
+  let changed = 0;
+  for (const file of files) {
+    const before = fs.readFileSync(file, 'utf8');
+    const isHtml = file.endsWith('.html');
+    const re = isHtml ? ASSET_REF_ABS : ASSET_REF_REL;
+    // limpa tokens em .css (de versões anteriores deste patch) e aplica o atual nos .js
+    let src = before.replace(/(\.css)\?v=[a-z0-9]{6,}/g, '$1');
+    src = src.replace(re, (m, q, p) => `${q}${p}?v=${token}${q}`);
+    if (src !== before) {
+      fs.writeFileSync(file, src);
+      changed++;
+    }
+  }
+  console.log('  cache-bust: ?v=' + token + (changed ? ` (${changed} arquivo(s))` : ' (já aplicado)'));
+}
+
 /* --------------------------------- main --------------------------------- */
 
 function main() {
@@ -270,7 +312,12 @@ function main() {
   const startIdx = src.indexOf(MARKER);
   const endIdx = src.indexOf(MARKER_END);
   if (startIdx >= 0 && endIdx > startIdx) {
-    src = src.slice(0, startIdx) + src.slice(endIdx + MARKER_END.length);
+    // remove o bloco e as quebras de linha em volta (senão elas se acumulam)
+    let a = startIdx;
+    while (a > 0 && src[a - 1] === '\n') a--;
+    let b = endIdx + MARKER_END.length;
+    while (b < src.length && src[b] === '\n') b++;
+    src = src.slice(0, a) + src.slice(b);
     console.log('  bridge anterior removido');
   }
   if (!src.includes(MARKER)) {
@@ -291,6 +338,7 @@ function main() {
   patchVtt();
   patchPatente();
   patchHtml();
+  bumpAssetUrls();
   console.log('OK');
 }
 

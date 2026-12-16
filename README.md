@@ -268,7 +268,9 @@ São poucas e todas para conseguir rodar offline:
 - **Sem anúncios, sem GTM/Analytics, sem Google Fonts/Typekit** — anúncios e rastreadores são
   neutralizados pelo `shim.js`, e as fontes são servidas de `public/fonts/`.
 - **`/assets/*` não fica mais “immutable” no navegador**: os bundles são patchados no lugar (sem
-  mudar o hash do Vite), então o servidor manda `Cache-Control: no-cache` e revalida por ETag.
+  mudar o hash do Vite), então o servidor manda `Cache-Control: no-cache` (revalida por ETag) e o
+  `patch-bundle.mjs` acrescenta `?v=<hash do conteúdo>` nas referências de `.js`, assim um simples
+  reload (F5) já baixa o JS novo mesmo em navegador que tinha a versão antiga em cache.
 - Tudo o mais (rotas, telas, textos, conteúdo oficial embutido nos chunks) é o bundle original,
   sem alterações.
 
