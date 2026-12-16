@@ -71,9 +71,10 @@ export function serveStatic(req, res, url) {
   const ext = path.extname(file).toLowerCase();
   const type = MIME[ext] || 'application/octet-stream';
   const etag = `W/"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
-  // os bundles de /assets/ são modificados no lugar (o hash do Vite não muda),
-  // então revalidam pelo ETag em vez de ficar "immutable" no navegador
-  const cache = /\/assets\//.test(url.pathname)
+  // os bundles de /assets/ e os scripts de /__cris/ são modificados no lugar
+  // (o hash do Vite não muda), então revalidam pelo ETag em vez de ficar
+  // "immutable" no navegador
+  const cache = /\/(assets|__cris)\//.test(url.pathname)
     ? 'no-cache'
     : ext === '.html'
       ? 'no-cache'

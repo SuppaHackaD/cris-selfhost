@@ -111,4 +111,45 @@
     if (returnTo) url += '?return=' + encodeURIComponent(returnTo);
     return url;
   };
+
+  /* ------------------ domínio original -> host local ------------------ */
+  // Vários links do app eram absolutos para crisordemparanormal.com (convite de
+  // campanha, compartilhar ficha, portrait do OBS...). Os bundles já foram
+  // corrigidos, mas isto garante que qualquer sobra aponte para o host atual.
+  var OLD_HOST = /^https?:\/\/(www\.)?crisordemparanormal\.com(\/|$)/i;
+  function localize(url) {
+    if (typeof url !== 'string' || !OLD_HOST.test(url)) return url;
+    return window.location.origin + url.replace(OLD_HOST, '/');
+  }
+  window.CRIS.localize = localize;
+
+  function fixOldHost() {
+    var links = document.querySelectorAll('a[href]');
+    for (var i = 0; i < links.length; i++) {
+      var href = links[i].getAttribute('href') || '';
+      if (OLD_HOST.test(href)) links[i].setAttribute('href', localize(href));
+    }
+  }
+
+  function startFix() {
+    fixOldHost();
+    if (!window.MutationObserver || !document.documentElement) return;
+    var mo = new MutationObserver(function (muts) {
+      for (var i = 0; i < muts.length; i++) {
+        if (muts[i].addedNodes && muts[i].addedNodes.length) { fixOldHost(); return; }
+      }
+    });
+    mo.observe(document.documentElement, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startFix);
+  else startFix();
+
+  // links copiados ("Copiar" do convite, compartilhar ficha) também saem locais
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    var origWriteText = navigator.clipboard.writeText.bind(navigator.clipboard);
+    navigator.clipboard.writeText = function (text) {
+      return origWriteText(localize(text));
+    };
+  }
 })();
