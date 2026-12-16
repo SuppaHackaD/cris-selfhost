@@ -148,6 +148,38 @@ function patchStorage() {
   console.log(`  storage: ${file} ${changed ? 'ajustado' : '(já ajustado)'}`);
 }
 
+/* ------------------------- mesa virtual (VTT) --------------------------- */
+
+// O C.R.I.S. original só liberava a Mesa Virtual quando algum jogador da
+// campanha tinha a patente "Agente Especial" ou superior (tier >= 4), comprada
+// na época em que o site tinha assinaturas. No self-host não há mais como
+// comprar, então o VTT fica liberado para todo mundo (e links diretos para
+// /mesa-virtual/:id também param de cair em /campanhas).
+const VTT_GATES = [
+  // VirtualTablePage:  x.data().tier>=4 && (Ve.value=!0)
+  [/([A-Za-z_$][\w$]*)\.data\(\)\.tier>=4/g, '!0'],
+  // CampaignPage:      x.tier>=4 && (W.value=!0)
+  [/([A-Za-z_$][\w$]*)\.tier>=4/g, '!0'],
+  // guard do router:   includes("mesa-virtual") && e.path==="/"
+  [/includes\("mesa-virtual"\)&&[A-Za-z_$][\w$]*\.path==="\/"/g, 'includes("mesa-virtual")&&!1'],
+];
+
+function patchVtt() {
+  let changed = [];
+  for (const name of fs.readdirSync(ASSETS)) {
+    if (!name.endsWith('.js')) continue;
+    const full = path.join(ASSETS, name);
+    const before = fs.readFileSync(full, 'utf8');
+    let src = before;
+    for (const [re, rep] of VTT_GATES) src = src.replace(re, rep);
+    if (src !== before) {
+      fs.writeFileSync(full, src);
+      changed.push(name);
+    }
+  }
+  console.log('  vtt: ' + (changed.length ? 'liberado em ' + changed.join(', ') : '(já liberado)'));
+}
+
 /* ------------------------------ index.html ------------------------------ */
 
 function patchHtml() {
@@ -195,6 +227,7 @@ function main() {
   fs.writeFileSync(bundleFile, src);
 
   patchStorage();
+  patchVtt();
   patchHtml();
   console.log('OK');
 }

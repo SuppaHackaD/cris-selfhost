@@ -24,6 +24,7 @@ setembro de 2022 — adaptada para rodar **100% offline, sem Firebase** e sem ne
 - [Login](#login)
 - [Importar os dados do C.R.I.S. original](#importar-os-dados-do-cris-original)
 - [O que funciona](#o-que-funciona)
+- [Diferenças em relação ao site original](#diferenças-em-relação-ao-site-original)
 - [Como funciona (arquitetura)](#como-funciona-arquitetura)
 - [Estrutura do repositório](#estrutura-do-repositório)
 - [Publicar / hospedar](#publicar--hospedar)
@@ -217,11 +218,35 @@ Depois de importar:
 - Campanhas: criar/editar, convidar jogadores, adicionar agentes, combates, escudo do mestre
   (`/escudo-do-mestre/:id`), logs (`campaignLogs`).
 - Homebrew: ameaças, habilidades, rituais e itens (limite de 50 por usuário, igual ao original).
-- Mesa virtual (`/mesa-virtual/:id`), Modo Brutal, Oblívio, Invazores, Despertados e telas de
-  stream (`/agente/stream/:id` etc.).
+- Mesa virtual (`/mesa-virtual/:id`): cenas com mapa, biblioteca de tokens (inclusive os do
+  sistema), camadas/escudo do mestre, rolagens e histórico — **liberada para todo mundo** (veja
+  abaixo). Modo Brutal, Oblívio, Invazores, Despertados e telas de stream (`/agente/stream/:id`
+  etc.) também estão no pacote.
 
 Os dados de jogo (usuários, agentes, campanhas, homebrew) começam vazios — são criados pelos
 usuários ou importados do Firestore original.
+
+## Diferenças em relação ao site original
+
+São poucas e todas para conseguir rodar offline:
+
+- **Login local** em `/__cris/login` (lista de contas + criar conta) em vez do popup do Google.
+  Quem importa usuários pelo `npm run import` ganha uma conta local para cada um
+  (e-mail sintético `<uid>@cris.local`, já que o original não guardava e-mail).
+- **Mesa Virtual liberada para todos.** No C.R.I.S. oficial o botão "Mesa Virtual" só abria se
+  algum jogador da campanha tivesse a patente *Agente Especial* ou superior (`tier >= 4`), comprada
+  por assinatura. Como as assinaturas acabaram junto com o site, o `patch-bundle.mjs` removeu essa
+  checagem (`tier>=4` → sempre verdadeiro) — a patente continua aparecendo no perfil, só não
+  bloqueia mais nada.
+- **Link direto para a mesa virtual funciona.** No original, abrir `/mesa-virtual/:id` direto
+  (link novo, bookmark, F5 vindo da home) redirecionava para `/campanhas` por causa de um guard do
+  router; o patch desliga esse redirecionamento.
+- **Sem anúncios, sem GTM/Analytics, sem Google Fonts/Typekit** — anúncios e rastreadores são
+  neutralizados pelo `shim.js`, e as fontes são servidas de `public/fonts/`.
+- **Limites de conta continuam os do original** para quem tem patente 0 (15 fichas, 50 homebrew
+  por conta), já que isso é só lógica do frontend.
+- Tudo o mais (rotas, telas, textos, conteúdo oficial embutido nos chunks) é o bundle original,
+  sem alterações.
 
 ## Como funciona (arquitetura)
 
@@ -238,7 +263,9 @@ a aplicação, o espelho mantém os bundles originais e intercepta apenas a cama
    `/api/fs/*` — com polling de 1 s para `onSnapshot`.
 3. **`tools/patch-bundle.mjs`** injeta no bundle um bloco que troca as funções importadas do SDK do
    Firebase pelas versões locais (`window.CRIS.fs.*`) e as de login (`signInWithPopup` →
-   `/__cris/login`), além de apontar o Storage para o servidor local.
+   `/__cris/login`), aponta o Storage para o servidor local, e libera a Mesa Virtual (remove a
+   exigência de patente `tier >= 4` e o guard que jogava links diretos de `/mesa-virtual/:id` em
+   `/campanhas`).
 4. **Servidor** (`server/`):
    - `store.mjs` — banco JSON (`data/db.json`) com semântica de coleções/documentos do Firestore
      (tipos, `mapValue`, `arrayValue`, `timestamp`, `increment`, `arrayUnion`, filtros etc.);
