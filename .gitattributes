@@ -1,0 +1,20 @@
+# Normaliza fim de linha dos arquivos de texto
+* text=auto eol=lf
+*.sh text eol=lf
+
+# Binários
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.svg text
+
+# Bundle minificado: não aparece em diffs
+public/assets/*.js linguist-generated=true -diff
+public/assets/*.css linguist-generated=true -diff

@@ -1,0 +1,1 @@
+const t="data:image/svg+xml,%3csvg%20xmlns='http://www.w3.org/2000/svg'%20height='42px'%20viewBox='0%200%2024%2024'%20width='42px'%20fill='%23A347FF'%3e%3cpath%20d='M24%2024H0V0h24v24z'%20fill='none'%20opacity='.87'/%3e%3cpath%20d='M16.59%208.59L12%2013.17%207.41%208.59%206%2010l6%206%206-6-1.41-1.41z'/%3e%3c/svg%3e";export{t as _};

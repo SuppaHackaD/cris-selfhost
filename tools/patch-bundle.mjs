@@ -1,0 +1,202 @@
+#!/usr/bin/env node
+/**
+ * Aplica o "bridge" self-host no bundle da aplicação.
+ *
+ * O que faz:
+ *  1. acrescenta um bloco de código no final de `assets/index-*.js` que troca
+ *     as funções do Firestore (doc, collection, getDocs, onSnapshot, ...) pela
+ *     implementação local (public/__cris/fs-client.js) e o signInWithPopup
+ *     por um popup de login local;
+ *  2. ajusta o chunk do Firebase Storage para usar o próprio host em vez de
+ *     firebasestorage.googleapis.com;
+ *  3. injeta os scripts do shim no index.html.
+ *
+ * É idempotente: pode ser executado mais de uma vez.
+ *
+ * Uso: node tools/patch-bundle.mjs
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PUBLIC = path.join(ROOT, 'public');
+const ASSETS = path.join(PUBLIC, 'assets');
+
+const MARKER = '/* cris-selfhost:bridge */';
+const MARKER_END = '/* cris-selfhost:bridge-end */';
+
+/* --------------------------- descoberta de nomes --------------------------- */
+
+// padrões para localizar (no bundle minificado) as funções do SDK do Firestore
+const DETECTORS = {
+  getFirestore: /function (\w+)\(t,e\)\{const n=typeof t=="object"\?t:\w*\(\),i=typeof t=="string"\?t:e\|\|"\(default\)",s=\w+\("firestore"\)\.getImmediate\(/,
+  collection: /function (\w+)\(t,e,\.\.\.n\)\{if\(t=st\(t\),Gw\("collection","path",e\)/,
+  doc: /function (\w+)\(t,e,\.\.\.n\)\{if\(t=st\(t\),arguments\.length===1&&\(e=\w+\.R\(\)\),Gw\("doc","path",e\)/,
+  where: /function (\w+)\(t,e,n\)\{const i=e,s=nf\("where",t\);return new \w+\(s,i,n\)\}/,
+  query: /function (\w+)\(t,\.\.\.e\)\{for\(const n of e\)t=n\._apply\(t\);return t\}/,
+  getDoc: /function (\w+)\(t\)\{t=Dt\(t,\w+\);const e=Dt\(t\.firestore,\w+\);return \w+\(\w+\(e\),t\._key\)\.then\(/,
+  getDocs: /function (\w+)\(t\)\{t=Dt\(t,\w+\);const e=Dt\(t\.firestore,\w+\),\w+=\w+\(e\),i=new \w+\(e\);return \w+\(t\._query\),\w+\(\w+,t\._query\)\.then\(/,
+  setDoc: /function (\w+)\(t,e,n\)\{t=Dt\(t,kt\);const i=Dt\(t\.firestore,\w+\),\w+=\w+\(t\.converter,e,n\);return \w+\(i,\[\w+\(\w+\(i\),"setDoc",t\._key,/,
+  updateDoc: /function (\w+)\(t,e,n,\.\.\.i\)\{t=Dt\(t,kt\);const s=Dt\(t\.firestore,\w+\),\w+=\w+\(s\);let o;return o=typeof\(e=st\(e\)\)=="string"\|\|e instanceof \w+\?\w+\(\w+,"updateDoc",t\._key,e,n,i\):\w+\(\w+,"updateDoc",t\._key,e\)/,
+  addDoc: /function (\w+)\(t,e\)\{const n=Dt\(t\.firestore,\w+\),i=\w+\(t\),s=\w+\(t\.converter,e\);return \w+\(n,\[\w+\(\w+\(t\.firestore\),"addDoc",i\._key,/,
+  deleteDoc: /function (\w+)\(t\)\{return \w+\(Dt\(t\.firestore,\w+\),\[new \w+\(t\._key,\w+\.none\(\)\)\]\)\}/,
+  onSnapshot: /function (\w+)\(t,\.\.\.e\)\{var n,i,s;t=st\(t\);let r=\{includeMetadataChanges:!1\},o=0;/,
+  serverTimestamp: /function (\w+)\(\)\{return new \w+\("serverTimestamp"\)\}/,
+  arrayUnion: /function (\w+)\(\.\.\.t\)\{return new \w+\("arrayUnion",t\)\}/,
+  arrayRemove: /function (\w+)\(\.\.\.t\)\{return new \w+\("arrayRemove",t\)\}/,
+  increment: /function (\w+)\(t\)\{return new \w+\("increment",t\)\}/,
+  documentId: /function (\w+)\(\)\{return new \w+\("__name__"\)\}/,
+  signInWithPopup: /function (\w+)\(t,e,n\)\{const i=\w+\(t\);\w+\(t,e,\w+\);const s=\w+\(i,n\);return new \w+\(i,"signInViaPopup",e,s\)\.executeNotNull\(\)\}/,
+  signOut: /function (\w+)\(t\)\{return st\(t\)\.signOut\(\)\}/,
+};
+
+// nomes conhecidos do build "FKYNTR2V" (fallback quando o regex não casa)
+const KNOWN = {
+  getFirestore: 'Wn', collection: 'Dq', doc: 'Tt', where: 'rR', query: 'iR',
+  getDoc: 'cb', getDocs: 'cR', setDoc: 'yo', updateDoc: 'rf', addDoc: 'lM',
+  deleteDoc: 'aM', onSnapshot: 'of', serverTimestamp: 'cM', arrayUnion: 'hb',
+  arrayRemove: 'uM', increment: 'hl', documentId: 'oM', signInWithPopup: 'ro',
+  signOut: 'My',
+};
+
+function findMainBundle() {
+  const html = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');
+  const m = /src="\/assets\/(index-[A-Za-z0-9_-]+\.js)"/.exec(html);
+  if (!m) throw new Error('bundle principal não encontrado no index.html');
+  return m[1];
+}
+
+function findStorageChunk() {
+  const files = fs.readdirSync(ASSETS);
+  const f = files.find(n => /^index\.esm2017-.*\.js$/.test(n));
+  if (f) return f;
+  return files.find(n => {
+    const t = fs.readFileSync(path.join(ASSETS, n), 'utf8');
+    return t.includes('firebasestorage.googleapis.com');
+  });
+}
+
+function detectNames(bundle) {
+  const names = {};
+  const report = [];
+  for (const [key, re] of Object.entries(DETECTORS)) {
+    const m = re.exec(bundle);
+    if (m) names[key] = m[1];
+    else if (KNOWN[key]) names[key] = KNOWN[key];
+    report.push(`${key}=${names[key] || '??'}${m ? '' : ' (fallback)'}`);
+  }
+  console.log('  nomes:', report.join(', '));
+  return names;
+}
+
+/* ------------------------------ bridge ---------------------------------- */
+
+function bridgeCode(n) {
+  return `
+${MARKER}
+;(function () {
+  try {
+    var fs = window.CRIS && window.CRIS.fs;
+    if (!fs) { console.warn('[cris-selfhost] fs-client.js não carregado'); return; }
+${n.getFirestore ? `    ${n.getFirestore} = fs.getFirestore;` : ''}
+${n.collection ? `    ${n.collection} = fs.collection;` : ''}
+${n.doc ? `    ${n.doc} = fs.doc;` : ''}
+${n.where ? `    ${n.where} = fs.where;` : ''}
+${n.query ? `    ${n.query} = fs.query;` : ''}
+${n.getDoc ? `    ${n.getDoc} = fs.getDoc;` : ''}
+${n.getDocs ? `    ${n.getDocs} = fs.getDocs;` : ''}
+${n.setDoc ? `    ${n.setDoc} = fs.setDoc;` : ''}
+${n.updateDoc ? `    ${n.updateDoc} = fs.updateDoc;` : ''}
+${n.addDoc ? `    ${n.addDoc} = fs.addDoc;` : ''}
+${n.deleteDoc ? `    ${n.deleteDoc} = fs.deleteDoc;` : ''}
+${n.onSnapshot ? `    ${n.onSnapshot} = fs.onSnapshot;` : ''}
+${n.serverTimestamp ? `    ${n.serverTimestamp} = fs.serverTimestamp;` : ''}
+${n.arrayUnion ? `    ${n.arrayUnion} = fs.arrayUnion;` : ''}
+${n.arrayRemove ? `    ${n.arrayRemove} = fs.arrayRemove;` : ''}
+${n.increment ? `    ${n.increment} = fs.increment;` : ''}
+${n.documentId ? `    ${n.documentId} = fs.documentId;` : ''}
+${n.signInWithPopup ? `    ${n.signInWithPopup} = function () { return window.CRIS.signInWithPopup(); };` : ''}
+${n.signOut ? `    var __crisSignOut = ${n.signOut};
+    ${n.signOut} = function (auth) {
+      return fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(function () {}).then(function () { return __crisSignOut(auth); });
+    };` : ''}
+    window.__crisBridge = true;
+  } catch (e) { console.error('[cris-selfhost] bridge error:', e); }
+})();
+${MARKER_END}
+`;
+}
+
+/* ------------------------------ storage ---------------------------------- */
+
+function patchStorage() {
+  const file = findStorageChunk();
+  if (!file) { console.warn('  chunk do Storage não encontrado'); return; }
+  const full = path.join(ASSETS, file);
+  let src = fs.readFileSync(full, 'utf8');
+  let changed = false;
+  if (src.includes('"firebasestorage.googleapis.com"')) {
+    src = src.replace('"firebasestorage.googleapis.com"', '(typeof window!=="undefined"&&window.location?window.location.host:"firebasestorage.googleapis.com")');
+    changed = true;
+  }
+  if (src.includes('this._protocol="https"')) {
+    src = src.replace('this._protocol="https"', 'this._protocol=(typeof window!=="undefined"&&window.location?window.location.protocol.replace(":",""):"https")');
+    changed = true;
+  }
+  if (changed) fs.writeFileSync(full, src);
+  console.log(`  storage: ${file} ${changed ? 'ajustado' : '(já ajustado)'}`);
+}
+
+/* ------------------------------ index.html ------------------------------ */
+
+function patchHtml() {
+  const file = path.join(PUBLIC, 'index.html');
+  let html = fs.readFileSync(file, 'utf8');
+  // remove o typekit (fonte agora é local)
+  html = html.replace(/[ \t]*<link[^>]*use\.typekit\.net[^>]*>\s*\n?/g, '');
+  // injeta os scripts do self-host antes do módulo principal
+  if (!html.includes('/__cris/shim.js')) {
+    const inject = `    <script src="/__cris/shim.js"></script>\n    <script src="/__cris/fs-client.js"></script>\n`;
+    html = html.replace(/([ \t]*<script type="module")/, inject + '$1');
+  }
+  fs.writeFileSync(file, html);
+  console.log('  index.html: shim injetado');
+}
+
+/* --------------------------------- main --------------------------------- */
+
+function main() {
+  const bundleName = findMainBundle();
+  const bundleFile = path.join(ASSETS, bundleName);
+  let src = fs.readFileSync(bundleFile, 'utf8');
+
+  console.log('Bundle:', bundleName);
+  const names = detectNames(src);
+
+  const startIdx = src.indexOf(MARKER);
+  const endIdx = src.indexOf(MARKER_END);
+  if (startIdx >= 0 && endIdx > startIdx) {
+    src = src.slice(0, startIdx) + src.slice(endIdx + MARKER_END.length);
+    console.log('  bridge anterior removido');
+  }
+  if (!src.includes(MARKER)) {
+    const mountMatch = /\.mount\(\s*["'`]#app["'`]\s*\)/.exec(src);
+    if (mountMatch) {
+      // insere ANTES do app.mount("#app") — o setup dos componentes roda aí
+      const pos = src.lastIndexOf(';', mountMatch.index) + 1;
+      src = src.slice(0, pos) + '\n' + bridgeCode(names) + src.slice(pos);
+      console.log('  bridge adicionado (antes de app.mount)');
+    } else {
+      src = src + bridgeCode(names);
+      console.log('  bridge adicionado (final do arquivo)');
+    }
+  }
+  fs.writeFileSync(bundleFile, src);
+
+  patchStorage();
+  patchHtml();
+  console.log('OK');
+}
+
+main();

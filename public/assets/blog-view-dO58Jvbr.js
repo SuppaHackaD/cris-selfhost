@@ -1,0 +1,1 @@
+import{B as o}from"./BlogList-5O8WnnQb.js";import{d as e,o as t,q as r}from"./index-FKYNTR2V.js";const _=e({__name:"blog-view",setup(a){return(s,n)=>(t(),r(o,{"blog-title":""}))}});export{_ as default};

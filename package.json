@@ -1,0 +1,17 @@
+{
+  "name": "cris-selfhost",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cópia self-hosted do C.R.I.S. - Ordem Paranormal (fichas digitais de RPG) sem dependência do Firebase.",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server/index.mjs",
+    "dev": "node server/index.mjs",
+    "import": "node tools/import-from-firebase.mjs",
+    "patch": "node tools/patch-bundle.mjs",
+    "fonts": "node tools/selfhost-fonts.mjs"
+  }
+}

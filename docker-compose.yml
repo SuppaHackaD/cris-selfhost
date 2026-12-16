@@ -1,0 +1,20 @@
+services:
+  cris:
+    build: .
+    image: cris-selfhost:latest
+    container_name: cris-selfhost
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - PUBLIC_URL=${PUBLIC_URL:-}
+      - ADMIN_EMAILS=${ADMIN_EMAILS:-}
+      - ALLOW_OPEN_REGISTRATION=${ALLOW_OPEN_REGISTRATION:-true}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
+    volumes:
+      - cris-data:/app/data
+
+volumes:
+  cris-data:
