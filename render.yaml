@@ -1,11 +1,13 @@
 # Blueprint do Render (https://render.com/docs/blueprint-spec)
 # Cria o serviço web a partir do Dockerfile, com disco persistente para data/.
+# Obs.: no Render, disco persistente só está disponível em planos pagos (starter+).
+# No plano free, remova o bloco `disk` — o app roda, mas os dados são voláteis.
 services:
   - type: web
     name: cris-selfhost
     runtime: docker
     dockerfilePath: ./Dockerfile
-    plan: free
+    plan: starter
     healthCheckPath: /api/health
     envVars:
       - key: PORT

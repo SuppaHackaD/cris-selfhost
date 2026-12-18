@@ -2,7 +2,9 @@
   "name": "cris-selfhost",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Cópia self-hosted do C.R.I.S. - Ordem Paranormal (fichas digitais de RPG) sem dependência do Firebase.",
+  "keywords": ["ordem-paranormal", "cris", "fichas", "rpg", "self-hosted", "preservacao"],
   "type": "module",
   "engines": {
     "node": ">=18"

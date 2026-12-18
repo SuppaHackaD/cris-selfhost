@@ -12,6 +12,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { config, dataPath } from './config.mjs';
 import { getDb, save } from './store.mjs';
+import { currentUid } from './api.mjs';
 import { readBody, sendJson, sendBuffer } from './http-util.mjs';
 
 function uploadsDir(bucket) {
@@ -88,6 +89,7 @@ export async function handleStorage(req, res, url) {
 
   /* -------------------------------- upload -------------------------------- */
   if (method === 'POST' && objectPath === '') {
+    if (!currentUid(req)) return sendJson(res, 401, { error: { code: 401, message: 'unauthorized' } });
     const name = url.searchParams.get('name') || '';
     const target = safeRel(name);
     if (!target) return sendJson(res, 400, { error: { code: 400, message: 'name obrigatório' } });
@@ -148,6 +150,7 @@ export async function handleStorage(req, res, url) {
 
   /* ------------------------------- delete -------------------------------- */
   if (method === 'DELETE') {
+    if (!currentUid(req)) return sendJson(res, 401, { error: { code: 401, message: 'unauthorized' } });
     const abs = filePath(bucket, objectPath);
     const db = getDb();
     delete db.files[`${bucket}/${objectPath}`];

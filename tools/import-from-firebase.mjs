@@ -83,7 +83,7 @@ SELEÇÃO DE CONTEÚDO (pode combinar)
                         (agents, campaigns, homebrew, users, all) e nomes
                         individuais de coleção, separados por vírgula.
   --user <valor>        importa só o conteúdo de um usuário:
-                          uid (ex.: rlQbISNLRcTdFfYQ7dniB6IoSnt1)
+                          uid (ex.: Ej7kQm2Xv9Lp3Rt5Yb8N)
                           ou link da ficha (/agente/<id>) → descobre o uid
   --public-only         ignora fichas marcadas como privadas (private: true)
   --limit <n>           máximo de documentos por coleção

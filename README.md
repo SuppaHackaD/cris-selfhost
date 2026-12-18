@@ -70,8 +70,8 @@ Requisitos: **Node.js 18+** (testado no 22). Não existe `npm install` — o ser
 nativos do Node. O app roda em qualquer navegador moderno (Chrome, Firefox, Edge).
 
 ```bash
-git clone <seu-repo>
-cd Clone_CHRIS_SelfHosted
+git clone <url-do-repo> cris-selfhost
+cd cris-selfhost
 cp .env.example .env      # opcional
 npm start                 # ou: node server/index.mjs
 ```
@@ -156,7 +156,7 @@ node tools/import-from-firebase.mjs --only campaigns,homebrew --public-only --li
 node tools/import-from-firebase.mjs --user https://crisordemparanormal.com/agente/AbC123xyz
 
 # só o conteúdo de um uid
-node tools/import-from-firebase.mjs --user rlQbISNLRcTdFfYQ7dniB6IoSnt1
+node tools/import-from-firebase.mjs --user Ej7kQm2Xv9Lp3Rt5Yb8N
 
 # simular (mostra contagem e tamanho estimados, sem gravar)
 node tools/import-from-firebase.mjs --only characters --public-only --dry-run
@@ -248,8 +248,6 @@ São poucas e todas para conseguir rodar offline:
 - **Link direto para a mesa virtual funciona.** No original, abrir `/mesa-virtual/:id` direto
   (link novo, bookmark, F5 vindo da home) redirecionava para `/campanhas` por causa de um guard do
   router; o patch desliga esse redirecionamento.
-- **Sem anúncios, sem GTM/Analytics, sem Google Fonts/Typekit** — anúncios e rastreadores são
-  neutralizados pelo `shim.js`, e as fontes são servidas de `public/fonts/`.
 - **Patente: todo mundo é nível máximo (Equipe, 7) e todos os benefícios estão liberados.** No
   C.R.I.S. oficial a patente era comprada por assinatura no Catarse e liberava: 15 fichas / 6
   campanhas / 50 homebrews no nível 0; fichas ilimitadas + “ocultar anúncios” a partir de Operador
@@ -267,6 +265,9 @@ São poucas e todas para conseguir rodar offline:
   campanhas dos criadores de conteúdo citadas nas fontes do homebrew.
 - **Sem anúncios, sem GTM/Analytics, sem Google Fonts/Typekit** — anúncios e rastreadores são
   neutralizados pelo `shim.js`, e as fontes são servidas de `public/fonts/`.
+- **Escrita exige login.** Leitura de dados é pública (como no Firestore original), mas
+  `POST /api/fs/set|update|add|delete` e upload/remoção no Storage sem sessão respondem `401` —
+  assim ninguém com a URL consegue vandalizar o banco.
 - **`/assets/*` não fica mais “immutable” no navegador**: os bundles são patchados no lugar (sem
   mudar o hash do Vite), então o servidor manda `Cache-Control: no-cache` (revalida por ETag) e o
   `patch-bundle.mjs` acrescenta `?v=<hash do conteúdo>` nas referências de `.js`, assim um simples
@@ -303,7 +304,7 @@ a aplicação, o espelho mantém os bundles originais e intercepta apenas a cama
    - `storage.mjs` — emula o Firebase Storage (`/v0/b/<bucket>/o`, multipart, `?alt=media`);
    - `login.mjs` — página de login local e fluxo OAuth do Google;
    - `static.mjs` — arquivos estáticos com fallback de SPA (`index.html`), páginas locais sem
-     extensão (`/__cris/patente` → `.html`) e `no-cache` para `/assets/`.
+     extensão (`/__cris/patente` → `.html`) e `no-cache` para `/assets/` e `/__cris/`.
 5. **Fontes** — `tools/selfhost-fonts.mjs` baixou Google Fonts e Adobe Typekit para
    `public/fonts/`; o CSS principal importa `google.css` / `typekit.css` locais.
 
@@ -319,7 +320,7 @@ node tools/selfhost-fonts.mjs    # rebaixa fontes e reescreve o CSS principal
 ## Estrutura do repositório
 
 ```
-Clone_CHRIS_SelfHosted/
+cris-selfhost/
 ├── server/                    servidor local (Node puro, sem dependências)
 │   ├── index.mjs              HTTP + rotas
 │   ├── store.mjs              banco JSON com semântica Firestore
@@ -358,9 +359,10 @@ O repositório é autossuficiente: envie a pasta inteira (~80 MB). `data/db.json
 Opções para hospedar de verdade:
 
 - **Docker** em qualquer VPS/PC: `docker compose up -d --build` (porta 8080, volume `cris-data`).
-- **Render / Railway / Fly.io** (free tier): build pelo `Dockerfile`, porta 8080, volume para
-  `/app/data`. Há um [`render.yaml`](render.yaml) pronto (Blueprint → New Blueprint Instance).
-  Em planos gratuitos o serviço hiberna sem tráfego.
+- **Render / Railway / Fly.io**: build pelo `Dockerfile`, porta 8080, volume para
+  `/app/data`. Há um [`render.yaml`](render.yaml) pronto (Blueprint → New Blueprint Instance). No
+  Render, disco persistente só existe em plano pago (o blueprint já usa `starter`); no free tier
+  dá para usar sem disco, mas os dados somem a cada deploy/restart, e o serviço hiberna sem tráfego.
 - **Máquina local + túnel** (Cloudflare Tunnel / ngrok) apontando para `localhost:8080`.
 
 Em qualquer caso, defina `PUBLIC_URL` (ex.: `https://cris.exemplo.com`) e, se quiser login com

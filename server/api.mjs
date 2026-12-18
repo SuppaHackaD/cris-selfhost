@@ -11,6 +11,9 @@
  *   POST /api/fs/update         { path, data }
  *   POST /api/fs/add            { collection, data }
  *   POST /api/fs/delete         { path }
+ *
+ * Leitura (/api/fs/get|query) é pública, como no Firestore original; escrita
+ * (set|update|add|delete) exige sessão — sem cookie válido responde 401.
  */
 import {
   getDoc, setDoc, updateDoc, deleteDoc, addDoc, queryDocs, collectionGroupDocs,
@@ -143,7 +146,14 @@ export async function handleApi(req, res, url) {
   }
 
   /* ------------------------------ firestore --------------------------- */
+  // Leitura é pública (como no Firestore original: ficha/homebrew públicos);
+  // escrita exige sessão — sem isso qualquer um com a URL poderia alterar o banco.
   const uid = currentUid(req);
+  const needsLogin = () => {
+    if (uid) return false;
+    sendJson(res, 401, { error: 'unauthorized' });
+    return true;
+  };
 
   if (pathname === '/api/fs/get' && method === 'POST') {
     const body = await readJson(req);
@@ -162,6 +172,7 @@ export async function handleApi(req, res, url) {
   }
 
   if (pathname === '/api/fs/set' && method === 'POST') {
+    if (needsLogin()) return true;
     const body = await readJson(req);
     if (!body.path) return sendJson(res, 400, { error: 'missing-path' });
     const doc = setDoc(body.path, body.data || {}, { merge: !!body.merge });
@@ -169,6 +180,7 @@ export async function handleApi(req, res, url) {
   }
 
   if (pathname === '/api/fs/update' && method === 'POST') {
+    if (needsLogin()) return true;
     const body = await readJson(req);
     try {
       const doc = updateDoc(body.path, body.data || {});
@@ -180,12 +192,14 @@ export async function handleApi(req, res, url) {
   }
 
   if (pathname === '/api/fs/add' && method === 'POST') {
+    if (needsLogin()) return true;
     const body = await readJson(req);
     const doc = addDoc(body.collection, body.data || {});
     return sendJson(res, 200, { doc });
   }
 
   if (pathname === '/api/fs/delete' && method === 'POST') {
+    if (needsLogin()) return true;
     const body = await readJson(req);
     deleteDoc(body.path);
     return sendJson(res, 200, { ok: true });

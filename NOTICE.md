@@ -28,12 +28,13 @@ servido como estava no site, e continua sendo propriedade dos seus autores.
 
 ## Contato
 
-- Responsável por esta cópia: <!-- preencha: seu nome / e-mail ou usuário do GitHub -->
+- Responsável por esta cópia: quem publica este repositório — fale por **issue** aqui no GitHub
+  (ou troque esta linha pelo seu nome/e-mail).
 - Contato do autor original: crisordemparanormal@gmail.com · [@CrisOrdemPrnml](https://x.com/CrisOrdemPrnml)
 
 ## Observação sobre dados de usuários
 
 Os dados que existiam no Firebase do C.R.I.S. (contas, fichas, campanhas, homebrew) não fazem parte
-deste repositório. Comece com o banco vazio (`data/db.json` é criado ao rodar o servidor).
-Se você exportou seus próprios dados, eles podem ser importados editando `data/db.json` (veja o
-formato em `server/store.mjs`).
+deste repositório: o banco começa vazio (`data/db.json` é criado ao rodar o servidor).
+Para trazer fichas/campanhas/homebrew do Firestore original (ou de um snapshot), use o importador
+`npm run import` — veja o [README](README.md#importar-os-dados-do-cris-original).
