@@ -14,6 +14,8 @@ setembro de 2022 — adaptada para rodar **100% offline, sem Firebase** e sem ne
   comerciais e não é uma reescrita — o app é o original, apenas "desligado" do Firebase.
 - Créditos e direitos: [`CREDITS.md`](CREDITS.md) · [`NOTICE.md`](NOTICE.md) · [`LICENSE`](LICENSE)
 
+![Página inicial do C.R.I.S. self-hosted](docs/screenshot-home.jpg)
+
 ---
 
 ## Sumário
@@ -343,7 +345,8 @@ cris-selfhost/
 │   └── import-from-firebase.mjs   importador do Firestore original
 ├── data/                      banco/uploads (criado ao rodar; fora do git)
 ├── CREDITS.md  NOTICE.md  LICENSE  README.md
-├── Dockerfile  docker-compose.yml  render.yaml  .env.example  .gitignore  .gitattributes
+├── docs/                      captura de tela usada no README
+├── Dockerfile  docker-compose.yml  render.yaml  .env.example  .gitignore  .gitattributes  .dockerignore
 └── package.json               scripts: start, dev, import, patch, fonts
 ```
 
