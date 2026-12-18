@@ -84,7 +84,10 @@ SELEÇÃO DE CONTEÚDO (pode combinar)
                         individuais de coleção, separados por vírgula.
   --user <valor>        importa só o conteúdo de um usuário:
                           uid (ex.: Ej7kQm2Xv9Lp3Rt5Yb8N)
+                          link do perfil (/perfil/<uid>)
                           ou link da ficha (/agente/<id>) → descobre o uid
+                          (inclui campanhas/logs de outros mestres citados
+                          pelas fichas, para a ficha abrir certinho)
   --public-only         ignora fichas marcadas como privadas (private: true)
   --limit <n>           máximo de documentos por coleção
   --no-accounts         não cria contas locais a partir da coleção users
@@ -493,6 +496,8 @@ function expandSelection(list) {
 }
 
 function resolveUserArg(value) {
+  // já resolvido (ex.: escolhido no menu interativo) -> devolve como está
+  if (value && typeof value === 'object' && value.mechanism) return value;
   const v = String(value).trim();
   // link de ficha: .../agente/<id>  ou  .../agente/<id>/...
   const m = /\/agente\/([A-Za-z0-9_-]+)/.exec(v);
@@ -546,6 +551,50 @@ function printEstimate(rows, opts) {
   console.log('  ' + 'total estimado'.padEnd(28) + String(fmtNum(totalDocs)).padStart(12) + '  ' + ''.padStart(12) + '  ' + fmtBytes(totalBytes).padStart(12));
   console.log('');
   return { totalBytes, totalDocs };
+}
+
+/* ------------------------------------------------------------------ */
+/* vínculos de campanha                                                */
+/* ------------------------------------------------------------------ */
+
+// Quando um usuário é jogador numa campanha de outra pessoa, o filtro `uid ==`
+// não traz a campanha (o dono do doc é o mestre). Mas a ficha referencia
+// `campaignDocId` e a tela da ficha só termina de carregar se o doc da
+// campanha (e o log dela) existir. Então aqui buscamos esses docs pelo id.
+async function importReferencedCampaigns(source, db, opts) {
+  const out = { campaigns: 0, logs: 0 };
+  const campaignIds = new Set();
+  for (const [key, rec] of Object.entries(db.docs)) {
+    if (!key.startsWith('characters/')) continue;
+    if (opts.userUid && rec?.data?.uid !== opts.userUid) continue;
+    const cid = rec?.data?.campaignDocId;
+    if (cid && !db.docs[`campaigns/${cid}`]) campaignIds.add(cid);
+  }
+  for (const cid of campaignIds) {
+    let doc = null;
+    try { doc = await source.getDoc('campaigns', cid); } catch { /* ignora */ }
+    if (doc) {
+      db.docs[`campaigns/${cid}`] = recordFromItem(doc);
+      out.campaigns++;
+    }
+  }
+  const logIds = new Set();
+  for (const [key, rec] of Object.entries(db.docs)) {
+    if (!key.startsWith('campaigns/')) continue;
+    const own = !opts.userUid || rec?.data?.uid === opts.userUid;
+    if (!own && !campaignIds.has(key.split('/')[1])) continue;
+    const lid = rec?.data?.campaignLogId;
+    if (lid && !db.docs[`campaignLogs/${lid}`]) logIds.add(lid);
+  }
+  for (const lid of logIds) {
+    let doc = null;
+    try { doc = await source.getDoc('campaignLogs', lid); } catch { /* ignora */ }
+    if (doc) {
+      db.docs[`campaignLogs/${lid}`] = recordFromItem(doc);
+      out.logs++;
+    }
+  }
+  return out;
 }
 
 /* ------------------------------------------------------------------ */
@@ -660,6 +709,22 @@ async function importCollections(source, selection, opts) {
     process.stdout.write(`\r  [${col}] ${fmtNum(n)} docs (${fmtBytes(colBytes)}) — ok          \n`);
   }
 
+  // Campanhas/logs referenciados pelas fichas (inclui campanhas de outros mestres)
+  let linked = null;
+  if (selection.includes('characters')) {
+    linked = await importReferencedCampaigns(source, db, opts);
+    if (linked.campaigns || linked.logs) {
+      console.log(`  [vínculos] +${linked.campaigns} campanha(s) e +${linked.logs} log(s) referenciados pelas fichas`);
+    }
+  }
+
+  // Limpa sobras de uma versão anterior do importador (conta criada com uid
+  // "[object Object]" quando o link do perfil não era reconhecido)
+  if (opts.userUid) {
+    delete db.accounts['[object Object]'];
+    delete db.docs['users/[object Object]'];
+  }
+
   // Garante uma conta local para o usuário filtrado, mesmo sem importar users
   if (opts.userUid && !opts.noAccounts) {
     const uid = opts.userUid;
@@ -678,7 +743,7 @@ async function importCollections(source, selection, opts) {
     : await downloadStorageImages(db, opts);
 
   const dbText = saveDb(opts.out, db);
-  return { stats, bytes, accountsCreated, images, dbBytes: dbText, docsTotal: Object.keys(db.docs).length };
+  return { stats, bytes, accountsCreated, images, linked, dbBytes: dbText, docsTotal: Object.keys(db.docs).length };
 }
 
 /* ------------------------------------------------------------------ */
@@ -726,7 +791,7 @@ async function interactive(opts, source) {
       break;
     }
     case '7': {
-      const v = await ask('  uid ou link da ficha (https://crisordemparanormal.com/agente/...): ');
+      const v = await ask('  uid ou link (https://crisordemparanormal.com/agente/<id> ou /perfil/<uid>): ');
       const u = resolveUserArg(v);
       opts.userArg = u;
       selection = GROUPS.all.slice();
@@ -879,6 +944,9 @@ async function main() {
   console.log('  ──────────────────────────────────────────────────────────');
   console.log(`    arquivo: ${opts.out} (${fmtBytes(result.dbBytes)}, ${fmtNum(result.docsTotal)} docs no total)`);
   if (result.accountsCreated) console.log(`    contas locais criadas: ${result.accountsCreated}`);
+  if (result.linked && (result.linked.campaigns || result.linked.logs)) {
+    console.log(`    vínculos: ${result.linked.campaigns} campanha(s) e ${result.linked.logs} log(s) referenciados pelas fichas importadas`);
+  }
   if (result.images && result.images.found) {
     console.log(`    imagens: ${result.images.downloaded} baixada(s)${result.images.skipped ? `, ${result.images.skipped} já tinha(m)` : ''}${result.images.failed ? `, ${result.images.failed} falhou(aram)` : ''}  ${fmtBytes(result.images.bytes)}`);
   }

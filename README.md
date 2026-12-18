@@ -217,8 +217,11 @@ Depois de importar:
 
 ### Importar os seus próprios dados
 
-- Se você tem o link de uma ficha sua (`.../agente/<id>`), use `--user <link>` — o script descobre
-  o dono (uid) e traz tudo dele.
+- Se você tem o link de uma ficha sua (`.../agente/<id>`) ou do seu perfil (`.../perfil/<uid>`), use
+  `--user <link>` — o script descobre o dono (uid) e traz tudo dele.
+- Fichas em campanhas de outras pessoas (você é jogador, o dono da campanha é o mestre) também são
+  cobertas: o importador busca essas campanhas e os logs delas pelo id, porque a tela da ficha só
+  termina de carregar se o documento da campanha existir.
 - `--snapshot backup.json` gera um arquivo único com os documentos crus; guarde-o como backup
   (dá para reimportar com `--from` mais tarde, mesmo sem internet).
 
