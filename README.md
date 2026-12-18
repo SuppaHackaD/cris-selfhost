@@ -4,7 +4,7 @@ Cópia do site **[crisordemparanormal.com](https://crisordemparanormal.com)** �
 plataforma de fichas digitais do RPG *Ordem Paranormal*, criada por **Bruno "Soul" Sargi** em
 setembro de 2022 — adaptada para rodar **100% offline, sem Firebase** e sem nenhum serviço externo.
 
-> **O C.R.I.S. original encerrou suas atividades em 23 de dezembro de 2026** (anúncio do autor em
+> **O C.R.I.S. original tem encerramento anunciado para 23 de dezembro de 2026.** (anúncio do autor em
 > 15/12/2026). Este repositório é uma cópia de preservação: o frontend original (bundle, CSS,
 > imagens, fontes) foi espelhado como estava no ar e a sua camada de dados (Firebase Auth,
 > Firestore e Storage) foi substituída por um servidor Node.js local.
@@ -125,7 +125,7 @@ Contas com e-mail em `ADMIN_EMAILS` recebem tier 7 (Equipe).
 
 ## Importar os dados do C.R.I.S. original
 
-O site saiu do ar, mas o Firestore dele ainda está legível publicamente com a API key que vinha no
+O site tem encerramento anunciado para 23 de dezembro, mas o Firestore ainda está acessível publicamente com a API key que vinha no
 bundle do site (enquanto o projeto Firebase não for desligado). O script
 `tools/import-from-firebase.mjs` traz esses documentos para `data/db.json`, **do jeito que o app
 espera** (mesmas coleções, ids e formatos):
