@@ -112,6 +112,12 @@ O botão **LOGIN** abre uma página local (`/__cris/login`) em vez do popup do F
 
 Contas com e-mail em `ADMIN_EMAILS` recebem tier 7 (Equipe).
 
+> **Atenção (sem senha):** o login local identifica quem você é, mas não pede senha — a página de
+> login lista as contas e basta um clique para entrar em qualquer uma delas. É proposital (assim
+> dá para entrar em contas importadas do C.R.I.S., que não tinham e-mail/senha) e funciona bem em
+> servidor privado ou entre amigos; num servidor público de verdade, qualquer visitante pode entrar
+> em qualquer conta. Se quiser login com Google, basta configurar `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`.
+
 > Contas vindas do C.R.I.S. original (importadas) **não têm e-mail** — o C.R.I.S. nunca guardou
 > e-mail em `users/<uid>`. Elas aparecem na lista da página de login (busque pelo nome) e entram
 > com um clique. Internamente o servidor usa `<uid>@cris.local` como e-mail "efetivo", porque o
