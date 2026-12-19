@@ -381,6 +381,8 @@ Em qualquer caso, defina `PUBLIC_URL` (ex.: `https://cris.exemplo.com`) e, se qu
 Google, `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` com o callback
 `<PUBLIC_URL>/api/auth/google/callback`.
 
+> Pessoalmente só recomendo usar em redes privadas (VPNs) por segurança
+
 ## Créditos, direitos e isenção
 
 - **C.R.I.S. original**: criado por **Bruno "Soul" Sargi** — <https://crisordemparanormal.com> ·
