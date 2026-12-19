@@ -90,6 +90,7 @@ O projeto oferece **duas formas** de rodar no Windows. Escolha uma:
 > o instalador pergunta se quer manter a pasta anterior (recomendado).
 
 #### 2.0.2 Opção A — Portátil (C.R.I.S-portatil.zip)
+> (mais recomendado)
 
 1. Baixe `C.R.I.S-portatil.zip` e extraia em uma pasta de sua escolha
    (ex.: `C:\CRIS` ou `C:\Users\<você>\Documents\CRIS`).
@@ -190,6 +191,7 @@ na primeira execução.
 > (VPS), use Docker (`docker compose up -d --build`).
 
 ### 2.5 Liberar no Firewall do Windows
+> (dependendo da sua configuração também é necessario marcar a rede como privada. Isso vale tanto para LAN, quanto ZeroTier, Tailscale ou outras VPNs)
 
 Para que outros dispositivos acessem, libere a porta 8080:
 
@@ -259,7 +261,7 @@ Cenário mais simples: host e clients no mesmo Wi-Fi/roteador.
 ## 4. ZeroTier — passo a passo (Windows + Android)
 
 ZeroTier cria uma **rede virtual (overlay)** entre seus dispositivos, como se estivessem no mesmo
-LAN, mesmo estando em redes diferentes ou cidades diferentes. Gratuito para uso pessoal (até 25
+LAN, mesmo estando em redes diferentes ou cidades diferentes. Gratuito para uso pessoal (até 10
 dispositivos na rede free).
 
 ### 4.1 Conceitos
@@ -273,9 +275,9 @@ dispositivos na rede free).
 
 ### 4.2 Criar a conta e a rede (no navegador, uma vez)
 
-1. Acesse <https://my.zerotier.com> e crie uma conta (e-mail + senha, ou Google/GitHub).
+1. Acesse <https://central.zerotier.com/> e crie uma conta (e-mail + senha, ou Google/GitHub).
 2. Confirme o e-mail.
-3. No painel, clique em **"Create A Network"** (ou "Networks → Create").
+3. No painel, clique em **"+ New Network"** e em seguida **"Create Network"**.
 4. Uma rede é criada com um **Network ID** (16 hex). Anote-o.
 5. Clique na rede para abrir as configurações:
    - **Name**: dê um nome (ex.: `cris-rpg`).
@@ -383,7 +385,7 @@ Em qualquer client (Windows ou Android), com a VPN conectada:
 - **Android: VPN cai ao bloquear tela**: ative "Always-on VPN" (4.7).
 - **ZeroTier no Android não funciona em algumas operadoras**: algumas bloqueiam UDP; o ZeroTier
   faz fallback para TCP/HTTPS (mais lento mas funciona). Paciência.
-- **Limite free**: 25 membros por rede — mais que suficiente para um grupo de RPG.
+- **Limite free**: 10 membros por rede — suficiente para a maioria dos grupos de RPG.
 
 ---
 
@@ -453,7 +455,7 @@ Se o mestre e os jogadores usam contas Tailscale diferentes:
 | --- | --- | --- |
 | Onboarding | Network ID + autorização manual no painel | Login com conta (Google/Microsoft/GitHub) |
 | Contas para grupo | Uma conta admin basta | Cada pessoa pode ter conta própria + compartilhamento |
-| Limite free | 25 membros/rede | 100 dispositivos, 3 usuários (personal) |
+| Limite free | 10 membros/rede | 100 dispositivos, 3 usuários (personal) |
 | Nomes amigáveis | Não (só IPs) | MagicDNS (nomes) |
 | Android | App "ZeroTier One" | App "Tailscale" |
 | Firewall/UDP | Pode ter problemas em redes restritivas | WireGuard, mais robusto |
@@ -462,7 +464,7 @@ Se o mestre e os jogadores usam contas Tailscale diferentes:
 
 **Recomendação**: se todos são amigos e você quer controle simples, **ZeroTier**. Se cada jogador
 tem (ou quer ter) sua própria conta e você quer onboarding por link, **Tailscale**. Ambos
-funcionam; escolha um e não misture (ou misture se quiser redundância, mas não é necessário).
+funcionam; escolha um e não misture.
 
 ---
 
@@ -618,7 +620,7 @@ node tools/patch-bundle.mjs
 1. Servidor rodando? (`npm start` na janela).
 2. IP correto? Use o IP da VPN (ZeroTier/Tailscale) ou o IP local da LAN — não `localhost`.
 3. Porta incluída? `:8080`.
-4. Firewall do Windows liberado? (2.5). Teste desativando temporariamente o firewall.
+4. Firewall do Windows liberado? (2.5). Teste desativando temporariamente o firewall. 
 5. VPN conectada nos dois lados? (ícone na bandeja).
 6. Membro autorizado (ZeroTier)? Verifique no painel.
 7. Rede ZeroTier/Tailscale ativa no client? (interruptor ligado).
@@ -626,7 +628,7 @@ node tools/patch-bundle.mjs
 ### "Windows classificou a rede VPN como Pública e bloqueou"
 
 - Painel de Controle → Rede e Internet → Central de Rede e Compartilhamento → clique na rede
-  → "Rede pública" → mude para "Rede privada" (ou "Rede doméstica"). Isso relaxa o firewall.
+  → "Rede pública" → mude para "Rede privada" (ou "Rede doméstica").
 - Ou crie regra de firewall específica para a porta 8080 (2.5).
 
 ### "Android não conecta / VPN cai"
@@ -641,7 +643,7 @@ node tools/patch-bundle.mjs
 - Limpe o cache do navegador (Ctrl+F5) — os bundles usam `no-cache` mas caches antigos podem
   atrapalhar.
 - Verifique a versão do Node (>=18).
-- Veja o console do servidor (janela do PowerShell) por erros.
+- Veja se há erros no console do servidor.
 
 ### "Erro 401 ao salvar ficha/campanha"
 
@@ -769,5 +771,3 @@ Dados persistem no volume `cris-data`. Para parar: `docker compose down`. Para v
 | `ADMIN_EMAILS` | — | e-mails com tier 7 (Equipe) |
 
 ---
-
-*Documento criado para o repositório cris-selfhost. Dúvidas/bugs: abra uma issue no GitHub.*
