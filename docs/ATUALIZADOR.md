@@ -18,7 +18,7 @@ Antes de copiar os arquivos, ele pede para fechar o C.R.I.S. e aguarda o process
 3. A Action publica C.R.I.S-portatil.zip e C.R.I.S-Setup.exe na Release da tag.
 4. O AtualizarCRIS.exe consulta essa Release e usa o ZIP para atualizar a instalação existente.
 
-Também é possível executar a Action manualmente pela aba Actions para gerar artefatos de teste; esses artefatos não são Releases públicas e, portanto, não aparecem no atualizador automático.
+Também é possível executar a Action manualmente pela aba Actions. Para apenas testar, deixe 'Publicar uma Release' desmarcado; para ativar o atualizador automático, selecione a branch feature/homebrew-rework, marque 'Publicar uma Release' e informe uma tag como v1.1.0. A Action publicará os arquivos na Release e o AtualizarCRIS.exe passará a encontrá-la.
 
 ## Limites importantes
 
