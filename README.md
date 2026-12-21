@@ -225,6 +225,12 @@ Depois de importar:
 - `--snapshot backup.json` gera um arquivo único com os documentos crus; guarde-o como backup
   (dá para reimportar com `--from` mais tarde, mesmo sem internet).
 
+## Atualização no Windows
+
+A versão Windows inclui um atualizador independente. Consulte [docs/ATUALIZADOR.md](docs/ATUALIZADOR.md) para saber como o AtualizarCRIS.exe consulta Releases, instala uma versão nova e preserva a pasta data/ e o arquivo .env.
+
+O pacote Windows é compilado pela GitHub Action Build Windows packages. Uma Release publicada com o arquivo C.R.I.S-portatil.zip é necessária para que o atualizador automático encontre uma versão.
+
 ## O que funciona
 
 - Todas as páginas públicas: home, blog (≈60 posts), ameaças, sobre, política de privacidade etc.
