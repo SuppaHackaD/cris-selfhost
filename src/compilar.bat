@@ -9,3 +9,6 @@ go build -ldflags "-s -w -X main.mode=server"  -o ..\C.R.I.S.exe       .
 
 echo compilando "ImportarDados.exe"...
 go build -ldflags "-s -w -X main.mode=import" -o ..\ImportarDados.exe .
+
+echo compilando "AtualizarCRIS.exe"...
+go build -ldflags "-s -w -X main.mode=update" -o ..\AtualizarCRIS.exe .
