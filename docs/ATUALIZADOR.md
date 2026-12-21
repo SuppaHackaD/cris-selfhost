@@ -7,7 +7,7 @@ O projeto inclui um atualizador independente, AtualizarCRIS.exe. Ele consulta a 
 O atualizador não substitui:
 - a pasta data/ (banco local, fichas, campanhas, contas e uploads);
 - o arquivo .env (configurações locais);
-- o próprio AtualizarCRIS.exe que está em execução.
+- o próprio AtualizarCRIS.exe que está em execução. Se uma versão futura modificar o atualizador, baixe o asset AtualizarCRIS.exe da Release e substitua-o manualmente com o programa fechado.
 
 Antes de copiar os arquivos, ele pede para fechar o C.R.I.S. e aguarda o processo C.R.I.S.exe terminar. Quando o GitHub fornece o digest SHA-256 do pacote, ele valida o download antes da instalação.
 
