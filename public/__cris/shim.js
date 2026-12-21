@@ -128,6 +128,16 @@
     for (var i = 0; i < links.length; i++) {
       var href = links[i].getAttribute('href') || '';
       if (OLD_HOST.test(href)) links[i].setAttribute('href', localize(href));
+      // Atalho para o organizador novo, sem alterar a navegação original.
+      if (links[i].textContent.trim() === 'Homebrew' && !document.getElementById('cris-homebrew-manager-link')) {
+        var manager = document.createElement('a');
+        manager.id = 'cris-homebrew-manager-link';
+        manager.className = links[i].className || 'nav-link';
+        manager.href = '/__cris/homebrew-manager.html';
+        manager.textContent = 'Organizar';
+        manager.style.marginLeft = '8px';
+        links[i].parentNode.insertBefore(manager, links[i].nextSibling);
+      }
     }
   }
 
