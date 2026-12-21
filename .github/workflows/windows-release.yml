@@ -72,6 +72,22 @@ jobs:
             if (-not $ready) { throw "Servidor local não iniciou no teste" }
             $page = Invoke-WebRequest "http://127.0.0.1:18765/__cris/homebrew-manager.html" -TimeoutSec 5
             if ($page.StatusCode -ne 200) { throw "Página do organizador não respondeu HTTP 200" }
+
+            $web = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+            $loginBody = @{ email = "ci@example.test"; displayName = "CI" } | ConvertTo-Json -Compress
+            $login = Invoke-RestMethod -Uri "http://127.0.0.1:18765/api/auth/login" -Method Post -WebSession $web -ContentType "application/json" -Body $loginBody
+            $uid = $login.user.uid
+            $folderBody = @{ collection = "homebrewFolders"; data = @{ uid = $uid; name = "CI folder"; parentId = $null } } | ConvertTo-Json -Depth 5 -Compress
+            $folder = Invoke-RestMethod -Uri "http://127.0.0.1:18765/api/fs/add" -Method Post -WebSession $web -ContentType "application/json" -Body $folderBody
+            $powerBody = @{ collection = "homebrewPowers"; data = @{ uid = $uid; name = "CI power"; description = "Description"; homebrewCategory = "classe"; folderId = $folder.doc.id } } | ConvertTo-Json -Depth 5 -Compress
+            $power = Invoke-RestMethod -Uri "http://127.0.0.1:18765/api/fs/add" -Method Post -WebSession $web -ContentType "application/json" -Body $powerBody
+            $queryBody = @{ collection = "homebrewPowers"; filters = @(@{ field = "uid"; op = "=="; value = $uid }) } | ConvertTo-Json -Depth 5 -Compress
+            $query = Invoke-RestMethod -Uri "http://127.0.0.1:18765/api/fs/query" -Method Post -WebSession $web -ContentType "application/json" -Body $queryBody
+            if ($query.docs.Count -ne 1) { throw "Consulta de poderes falhou" }
+            $updateBody = @{ path = $power.doc.path; data = @{ homebrewCategory = "origem" } } | ConvertTo-Json -Depth 5 -Compress
+            Invoke-RestMethod -Uri "http://127.0.0.1:18765/api/fs/update" -Method Post -WebSession $web -ContentType "application/json" -Body $updateBody | Out-Null
+            Invoke-RestMethod -Uri "http://127.0.0.1:18765/api/fs/delete" -Method Post -WebSession $web -ContentType "application/json" -Body (@{ path = $power.doc.path } | ConvertTo-Json -Compress) | Out-Null
+            Invoke-RestMethod -Uri "http://127.0.0.1:18765/api/fs/delete" -Method Post -WebSession $web -ContentType "application/json" -Body (@{ path = $folder.doc.path } | ConvertTo-Json -Compress) | Out-Null
           } finally {
             if ($server -and -not $server.HasExited) { Stop-Process -Id $server.Id -Force }
           }
