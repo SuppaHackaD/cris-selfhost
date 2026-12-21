@@ -11,12 +11,13 @@ echo.
 
 if not exist "C.R.I.S.exe" goto :semexe
 if not exist "ImportarDados.exe" goto :semexe
+if not exist "AtualizarCRIS.exe" goto :semexe
 if not exist "package.json" goto :semrepo
 if not exist "node-v26.15.1-win-x64\node.exe" goto :semnode
 
 echo [1/4] Copiando arquivos para a pasta "pacote" ...
 if exist "pacote" rmdir /s /q "pacote"
-robocopy "%~dp0." "pacote" /E /XD .git dist inno Output pacote src cris-exe-kit /XF empacotar.bat /NFL /NDL /NJH /NJS /NP /R:1 /W:1
+robocopy "%~dp0." "pacote" /E /XD .git dist inno Output pacote src cris-exe-kit data /XF empacotar.bat .env /NFL /NDL /NJH /NJS /NP /R:1 /W:1
 if errorlevel 8 (
   echo   ERRO: falha ao copiar os arquivos.
   pause
@@ -82,7 +83,7 @@ echo ============================================================
 goto :fim
 
 :semexe
-echo ERRO: C.R.I.S.exe e/ou ImportarDados.exe nao encontrados nesta pasta.
+echo ERRO: C.R.I.S.exe, ImportarDados.exe e/ou AtualizarCRIS.exe nao encontrados nesta pasta.
 echo.
 echo Extraia o CONTEUDO do cris-exe-kit.zip para dentro da pasta do projeto
 echo (a mesma onde fica o package.json) e execute o empacotar.bat de novo.
