@@ -9,7 +9,7 @@
 ; ============================================================================
 #define MyAppName "C.R.I.S. Self-Host"
 #define MyAppNameShort "C.R.I.S."
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.1.0"
 #define MyAppExeName "C.R.I.S.exe"
 #define MyImportExeName "ImportarDados.exe"
 
@@ -55,6 +55,7 @@ Source: "..\pacote\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs 
 [Icons]
 Name: "{autoprograms}\{#MyAppNameShort}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; IconFilename: "{app}\cris.ico"
 Name: "{autoprograms}\Importar dados ({#MyAppNameShort})"; Filename: "{app}\{#MyImportExeName}"; WorkingDir: "{app}"; IconFilename: "{app}\cris.ico"
+Name: "{autoprograms}\Atualizar {#MyAppNameShort}"; Filename: "{app}\AtualizarCRIS.exe"; WorkingDir: "{app}"; IconFilename: "{app}\cris.ico"
 Name: "{autodesktop}\{#MyAppNameShort}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; IconFilename: "{app}\cris.ico"; Tasks: desktopicon
 
 [Run]
