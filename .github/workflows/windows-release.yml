@@ -5,6 +5,17 @@ on:
     branches: [main, feature/homebrew-rework]
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publicar uma Release para o AtualizarCRIS.exe"
+        required: true
+        default: false
+        type: boolean
+      release_tag:
+        description: "Tag da versão (ex.: v1.1.0)"
+        required: false
+        default: "v1.1.0"
+        type: string
 
 permissions:
   contents: write
@@ -129,9 +140,11 @@ jobs:
           retention-days: 14
 
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          target_commitish: ${{ github.sha }}
           generate_release_notes: true
           files: |
             dist/C.R.I.S-portatil.zip
