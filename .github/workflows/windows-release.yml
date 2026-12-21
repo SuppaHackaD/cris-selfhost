@@ -134,6 +134,9 @@ jobs:
         with:
           name: cris-windows-${{ github.run_number }}
           path: |
+            AtualizarCRIS.exe
+            C.R.I.S.exe
+            ImportarDados.exe
             dist/C.R.I.S-portatil.zip
             dist/C.R.I.S-Setup.exe
           if-no-files-found: error
