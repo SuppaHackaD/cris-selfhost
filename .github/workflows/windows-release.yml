@@ -20,7 +20,6 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version-file: src/go.mod
-          cache-dependency-path: src/go.sum
 
       - name: Build Windows executables
         shell: pwsh
@@ -55,6 +54,7 @@ jobs:
           if ($LASTEXITCODE -ge 8) { exit $LASTEXITCODE }
           Copy-Item node pacote/node -Recurse -Force
           Copy-Item C.R.I.S.exe, ImportarDados.exe, AtualizarCRIS.exe pacote/
+          if (Test-Path .env.example) { Copy-Item .env.example pacote/.env.example -Force }
           if (Test-Path inno/cris.ico) { Copy-Item inno/cris.ico pacote/cris.ico }
           Compress-Archive -Path pacote/* -DestinationPath dist/C.R.I.S-portatil.zip -Force
 
