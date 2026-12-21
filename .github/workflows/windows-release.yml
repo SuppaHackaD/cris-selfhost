@@ -121,7 +121,7 @@ jobs:
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: cris-windows-${{ github.ref_name }}
+          name: cris-windows-${{ github.run_number }}
           path: |
             dist/C.R.I.S-portatil.zip
             dist/C.R.I.S-Setup.exe
