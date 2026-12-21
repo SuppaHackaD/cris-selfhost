@@ -51,7 +51,9 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force pacote, dist | Out-Null
           robocopy . pacote /E /XD .git dist inno Output pacote src cris-exe-kit data node /XF empacotar.bat .env
-          if ($LASTEXITCODE -ge 8) { exit $LASTEXITCODE }
+          $copyCode = $LASTEXITCODE
+          if ($copyCode -ge 8) { exit $copyCode }
+          $global:LASTEXITCODE = 0
           Copy-Item node pacote/node -Recurse -Force
           Copy-Item C.R.I.S.exe, ImportarDados.exe, AtualizarCRIS.exe pacote/
           if (Test-Path .env.example) { Copy-Item .env.example pacote/.env.example -Force }
