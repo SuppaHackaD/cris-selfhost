@@ -38,6 +38,18 @@ export function currentUid(req) {
   return acc ? acc.uid : null;
 }
 
+const HOMEBREW_COLLECTIONS = new Set(['homebrewClasses', 'homebrewOrigins', 'homebrewTrails', 'homebrewPowers']);
+function canManageHomebrew(req) {
+  const account = currentAccount(req);
+  if (!account) return false;
+  if (config.adminEmails.includes((account.email || '').toLowerCase())) return true;
+  const user = getDoc(`users/${account.uid}`);
+  return Number(user?.data?.tier || 0) >= 7;
+}
+function homebrewPath(path) {
+  return HOMEBREW_COLLECTIONS.has(String(path || '').split('/')[0]);
+}
+
 /** Conta como o app espera (com e-mail efetivo — nunca vazio). */
 function sessionAccount(account) {
   if (!account) return account;
@@ -175,6 +187,7 @@ export async function handleApi(req, res, url) {
     if (needsLogin()) return true;
     const body = await readJson(req);
     if (!body.path) return sendJson(res, 400, { error: 'missing-path' });
+    if (homebrewPath(body.path) && !canManageHomebrew(req)) return sendJson(res, 403, { error: 'admin-required' });
     const doc = setDoc(body.path, body.data || {}, { merge: !!body.merge });
     return sendJson(res, 200, { doc });
   }
@@ -182,6 +195,7 @@ export async function handleApi(req, res, url) {
   if (pathname === '/api/fs/update' && method === 'POST') {
     if (needsLogin()) return true;
     const body = await readJson(req);
+    if (homebrewPath(body.path) && !canManageHomebrew(req)) return sendJson(res, 403, { error: 'admin-required' });
     try {
       const doc = updateDoc(body.path, body.data || {});
       return sendJson(res, 200, { doc });
@@ -194,6 +208,7 @@ export async function handleApi(req, res, url) {
   if (pathname === '/api/fs/add' && method === 'POST') {
     if (needsLogin()) return true;
     const body = await readJson(req);
+    if (HOMEBREW_COLLECTIONS.has(String(body.collection || '')) && !canManageHomebrew(req)) return sendJson(res, 403, { error: 'admin-required' });
     const doc = addDoc(body.collection, body.data || {});
     return sendJson(res, 200, { doc });
   }
@@ -201,6 +216,7 @@ export async function handleApi(req, res, url) {
   if (pathname === '/api/fs/delete' && method === 'POST') {
     if (needsLogin()) return true;
     const body = await readJson(req);
+    if (homebrewPath(body.path) && !canManageHomebrew(req)) return sendJson(res, 403, { error: 'admin-required' });
     deleteDoc(body.path);
     return sendJson(res, 200, { ok: true });
   }
