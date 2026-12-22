@@ -100,6 +100,7 @@
         state.folders.push(Object.assign({},r.doc.data,{id:r.doc.id,path:r.doc.path}));
         var sel=host.querySelector('#cris-hb-folder');
         if(sel){var opt=document.createElement('option');opt.value=r.doc.id;opt.textContent=folderPath(state.folders[state.folders.length-1]);sel.appendChild(opt);}
+        document.querySelectorAll('.cris-hb-card-tools [data-cris-power-folder]').forEach(function(select){var current=select.value;select.innerHTML='<option value="">Sem pasta</option>'+state.folders.map(function(f){return '<option value="'+esc(f.id)+'">'+esc(folderPath(f))+'</option>';}).join('');select.value=current;});
         renderCardTools();
         window.alert('Pasta criada. Ela já está disponível nos filtros e nas habilidades.');
       } catch(e){window.alert(e.message);}
