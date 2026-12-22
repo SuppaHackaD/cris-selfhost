@@ -67,6 +67,14 @@ jobs:
           Set-Content -Path $checkFile -Value $match.Groups[1].Value -Encoding utf8
           & node/node.exe --check $checkFile
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & node/node.exe --check public/__cris/homebrew-inline.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & node/node.exe --check public/assets/CharacterCreation-e142btQN.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & node/node.exe --check public/assets/characterCreationUtils-oS1RCUcs.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & node/node.exe --check public/assets/ClassCard-vB9SFlsm.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
           $env:DATA_DIR = Join-Path $env:RUNNER_TEMP "cris-smoke-data"
           $env:PORT = "18765"
