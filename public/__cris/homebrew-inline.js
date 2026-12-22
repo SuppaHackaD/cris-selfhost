@@ -10,7 +10,7 @@ const types=[
 {id:'homebrewTrails',label:'Trilhas',hint:'Quatro habilidades de progressão nos NEX 10%, 40%, 65% e 99%.',sample:{name:'Nome da trilha',description:'<p>Descrição</p>',abilities:[{name:'NEX 10% - Habilidade',description:'Descrição',hasAutomation:false},{name:'NEX 40% - Habilidade',description:'Descrição',hasAutomation:false},{name:'NEX 65% - Habilidade',description:'Descrição',hasAutomation:false},{name:'NEX 99% - Habilidade',description:'Descrição',hasAutomation:false}]}},
 {id:'homebrewPowers',label:'Poderes',hint:'Poderes de origem, classe, trilha ou gerais.',sample:{name:'Nome do poder',description:'Descrição',homebrewCategory:'geral',source:'Geral',hasAutomation:false}}
 ];
-let uid='',tier=0,items={},active=types[0].id,editing=null;
+let uid='',tier=0,items={},active=types[0].id,editing=null,mounting=false;
 const style=document.createElement('style');style.textContent=`
 .cris-hb-tools{margin:18px 0;padding:16px;background:#17151b;border:1px solid #51356a;border-radius:7px;color:#eee}
 .cris-hb-tools *{box-sizing:border-box}.cris-hb-top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
@@ -37,27 +37,27 @@ host.querySelector('.cris-hb-tabs').innerHTML=types.map(t=>'<button data-type="'
 host.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{active=b.dataset.type;editing=null;render()});
 const t=type(),list=items[active]||[];
 host.querySelector('.cris-hb-hint').textContent=t.hint;
-host.querySelector('.cris-hb-list').innerHTML=list.length?list.map(x=>'<article class="cris-hb-item"><strong>'+esc(x.name||'Sem nome')+'</strong><p>'+esc(String(x.description||x.shortDescription||'').replace(/<[^>]*>/g,' ').slice(0,130))+'</p><div class="cris-hb-actions"><button data-edit="'+esc(x.id)+'">Editar</button><button class="danger" data-del="'+esc(x.id)+'">Excluir</button></div></article>').join(''):'<div class="cris-hb-empty">Nenhum conteúdo cadastrado nesta seção.</div>';
+host.querySelector('.cris-hb-list').innerHTML=list.length?list.map(x=>'<article class="cris-hb-item"><strong>'+esc(x.name||'Sem nome')+'</strong><p>'+esc(String(x.description||x.shortDescription||'').replace(/<[^>]*>/g,' ').slice(0,130))+'</p><div class="cris-hb-actions">'+(tier>=7?'<button data-edit="'+esc(x.id)+'">Editar</button><button class="danger" data-del="'+esc(x.id)+'">Excluir</button>':'<span class="cris-hb-chip">Conteúdo publicado</span>')+'</div></article>').join(''):'<div class="cris-hb-empty">Nenhum conteúdo cadastrado nesta seção.</div>';
 host.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openEditor(list.find(x=>x.id===b.dataset.edit)));
 host.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>removeItem(list.find(x=>x.id===b.dataset.del)));
 const ed=host.querySelector('.cris-hb-editor');ed.hidden=!editing;
 if(editing){ed.querySelector('textarea').value=JSON.stringify(editing.data,null,2);ed.querySelector('.cris-hb-editor-title').textContent=editing.id?'Editar '+t.label.slice(0,-1):'Novo '+t.label.slice(0,-1)}
 }
 function openEditor(item){editing=item?{id:item.id,path:item.path,data:Object.fromEntries(Object.entries(item).filter(([k])=>!['id','path','uid','createdAt','updatedAt'].includes(k)))}:{id:null,path:null,data:type().sample};const ed=$('.cris-hb-editor');ed.hidden=false;ed.querySelector('textarea').value=JSON.stringify(editing.data,null,2);ed.querySelector('.cris-hb-editor-title').textContent=editing.id?'Editar '+type().label.slice(0,-1):'Novo '+type().label.slice(0,-1)}
-async function save(){try{const data=JSON.parse($('.cris-hb-editor textarea').value);if(!data.name||!String(data.name).trim())throw Error('O campo name é obrigatório.');if(active==='homebrewTrails'&&(!Array.isArray(data.abilities)||data.abilities.length!==4))throw Error('Uma trilha precisa ter exatamente quatro habilidades: NEX 10%, 40%, 65% e 99%.');if(active==='homebrewOrigins'&&(!data.power||!Array.isArray(data.skills)))throw Error('Origem precisa ter skills e power.');if(editing.id)await api('/api/fs/update',{path:editing.path,data});else await api('/api/fs/add',{collection:active,data:{...data,uid,createdAt:Date.now(),homebrewType:active}});editing=null;await loadData();render();alert('Conteúdo salvo.')}catch(e){alert('Não foi possível salvar: '+e.message)}}
-async function removeItem(item){if(!item||!confirm('Excluir "'+item.name+'"?'))return;try{await api('/api/fs/delete',{path:item.path});await loadData();render()}catch(e){alert(e.message)}}
+async function save(){if(tier<7){alert('Apenas o administrador pode editar o Homebrew.');return}try{const data=JSON.parse($('.cris-hb-editor textarea').value);if(!data.name||!String(data.name).trim())throw Error('O campo name é obrigatório.');if(active==='homebrewTrails'&&(!Array.isArray(data.abilities)||data.abilities.length!==4))throw Error('Uma trilha precisa ter exatamente quatro habilidades: NEX 10%, 40%, 65% e 99%.');if(active==='homebrewOrigins'&&(!data.power||!Array.isArray(data.skills)))throw Error('Origem precisa ter skills e power.');if(editing.id)await api('/api/fs/update',{path:editing.path,data});else await api('/api/fs/add',{collection:active,data:{...data,uid,createdAt:Date.now(),homebrewType:active}});editing=null;await loadData();render();alert('Conteúdo salvo.')}catch(e){alert('Não foi possível salvar: '+e.message)}}
+async function removeItem(item){if(tier<7){alert('Apenas o administrador pode editar o Homebrew.');return}if(!item||!confirm('Excluir "'+item.name+'"?'))return;try{await api('/api/fs/delete',{path:item.path});await loadData();render()}catch(e){alert(e.message)}}
 async function loadData(){for(const t of types){const r=await api('/api/fs/query',{collection:t.id,filters:[]});items[t.id]=(r.docs||[]).map(d=>({...d.data,id:d.id,path:d.path}));}}
 async function mount(){
-const header=$('.header-container');if(!header||!header.parentElement)return;
+const header=$('.header-container');if(!header||!header.parentElement||mounting)return;mounting=true;
 if($('.cris-hb-tools'))return;
 const session=await api('/api/auth/session');if(!session.user)return;uid=session.user.uid;
 try{const me=await api('/api/fs/get',{path:'users/'+uid});tier=Number(me.doc?.data?.tier||0)}catch(_){}
 const box=document.createElement('section');box.className='cris-hb-tools';box.innerHTML='<div class="cris-hb-top"><div><h3>Biblioteca Homebrew</h3><div class="cris-hb-muted">Organize poderes e crie conteúdo personalizado para suas campanhas.</div></div><span class="cris-hb-chip">C.R.I.S. · HOMEBREW</span></div><div class="cris-hb-tabs"></div><p class="cris-hb-hint cris-hb-muted"></p><div class="cris-hb-toolbar"><button class="primary" data-new>＋ Novo conteúdo</button><span class="cris-hb-muted">Estruturas em JSON para preservar todos os campos e progressões.</span></div><div class="cris-hb-list"></div><div class="cris-hb-editor" hidden><h3 class="cris-hb-editor-title">Novo conteúdo</h3><label>Dados do conteúdo (JSON)</label><textarea spellcheck="false"></textarea><div class="cris-hb-toolbar"><button class="primary" data-save>Salvar</button><button data-cancel>Cancelar</button></div></div>';
 header.parentElement.insertBefore(box,header.nextSibling);
 box.querySelector('[data-new]').onclick=()=>openEditor(null);box.querySelector('[data-save]').onclick=save;box.querySelector('[data-cancel]').onclick=()=>{editing=null;render()};
-await loadData();render();
+await loadData();if(tier<7)box.querySelector('[data-new]').hidden=true;render();mounting=false;
 }
-function boot(){mount().catch(e=>console.warn('[C.R.I.S.] Homebrew:',e))}
+function boot(){mount().catch(e=>{mounting=false;console.warn('[C.R.I.S.] Homebrew:',e)})}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 new MutationObserver(()=>{if(!$('.cris-hb-tools'))boot()}).observe(document.documentElement,{childList:true,subtree:true});
 })();
