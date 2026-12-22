@@ -75,8 +75,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & node/node.exe --check public/assets/ClassCard-vB9SFlsm.js
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & node/node.exe --check server/api.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
           $env:DATA_DIR = Join-Path $env:RUNNER_TEMP "cris-smoke-data"
+          $env:ADMIN_EMAILS = "ci@example.test"
           $env:PORT = "18765"
           $env:HOST = "127.0.0.1"
           $server = Start-Process -FilePath node/node.exe -ArgumentList "server/index.mjs" -WorkingDirectory $PWD -PassThru -WindowStyle Hidden
