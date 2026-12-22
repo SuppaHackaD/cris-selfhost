@@ -136,7 +136,7 @@
     if (document.getElementById('cris-homebrew-inline-script')) return;
     var script = document.createElement('script');
     script.id = 'cris-homebrew-inline-script';
-    script.src = '/__cris/homebrew-inline.js?v=474567b1';
+    script.src = '/__cris/homebrew-inline.js?v=474567b2';
     script.defer = true;
     document.head.appendChild(script);
   }
