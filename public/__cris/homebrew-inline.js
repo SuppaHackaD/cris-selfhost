@@ -48,9 +48,8 @@ async function save(){if(tier<7){alert('Apenas o administrador pode editar o Hom
 async function removeItem(item){if(tier<7){alert('Apenas o administrador pode editar o Homebrew.');return}if(!item||!confirm('Excluir "'+item.name+'"?'))return;try{await api('/api/fs/delete',{path:item.path});await loadData();render()}catch(e){alert(e.message)}}
 async function loadData(){for(const t of types){const r=await api('/api/fs/query',{collection:t.id,filters:[]});items[t.id]=(r.docs||[]).map(d=>({...d.data,id:d.id,path:d.path}));}}
 async function mount(){
-const header=$('.header-container');if(!header||!header.parentElement||mounting)return;mounting=true;
-if($('.cris-hb-tools'))return;
-const session=await api('/api/auth/session');if(!session.user)return;uid=session.user.uid;
+const header=$('.header-container');if(!header||!header.parentElement||$('.cris-hb-tools')||mounting)return;mounting=true;
+const session=await api('/api/auth/session');if(!session.user){mounting=false;return}uid=session.user.uid;
 try{const me=await api('/api/fs/get',{path:'users/'+uid});tier=Number(me.doc?.data?.tier||0)}catch(_){}
 const box=document.createElement('section');box.className='cris-hb-tools';box.innerHTML='<div class="cris-hb-top"><div><h3>Biblioteca Homebrew</h3><div class="cris-hb-muted">Organize poderes e crie conteúdo personalizado para suas campanhas.</div></div><span class="cris-hb-chip">C.R.I.S. · HOMEBREW</span></div><div class="cris-hb-tabs"></div><p class="cris-hb-hint cris-hb-muted"></p><div class="cris-hb-toolbar"><button class="primary" data-new>＋ Novo conteúdo</button><span class="cris-hb-muted">Estruturas em JSON para preservar todos os campos e progressões.</span></div><div class="cris-hb-list"></div><div class="cris-hb-editor" hidden><h3 class="cris-hb-editor-title">Novo conteúdo</h3><label>Dados do conteúdo (JSON)</label><textarea spellcheck="false"></textarea><div class="cris-hb-toolbar"><button class="primary" data-save>Salvar</button><button data-cancel>Cancelar</button></div></div>';
 header.parentElement.insertBefore(box,header.nextSibling);
