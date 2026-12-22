@@ -98,9 +98,10 @@
       try {
         var r=await api('/api/fs/add',{collection:'homebrewFolders',data:{uid:state.uid,name:name.trim(),parentId:state.folder||null,createdAt:Date.now()}});
         state.folders.push(Object.assign({},r.doc.data,{id:r.doc.id,path:r.doc.path}));
-        var old=state.folder; state.folder=''; renderTools(host); state.folder=old;
-        var sel=host.querySelector('#cris-hb-folder'); if(sel)sel.value=old;
-        window.alert('Pasta criada. Para classificar uma habilidade, use a edição dela.');
+        var sel=host.querySelector('#cris-hb-folder');
+        if(sel){var opt=document.createElement('option');opt.value=r.doc.id;opt.textContent=folderPath(state.folders[state.folders.length-1]);sel.appendChild(opt);}
+        renderCardTools();
+        window.alert('Pasta criada. Ela já está disponível nos filtros e nas habilidades.');
       } catch(e){window.alert(e.message);}
     });
   }
