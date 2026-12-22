@@ -1,0 +1,174 @@
+name: Build Windows packages
+
+on:
+  push:
+    branches: [main, feature/homebrew-rework]
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publicar uma Release para o AtualizarCRIS.exe"
+        required: true
+        default: false
+        type: boolean
+      release_tag:
+        description: "Tag da versão (ex.: v1.1.0)"
+        required: false
+        default: "v1.1.0"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: src/go.mod
+
+      - name: Build Windows executables
+        shell: pwsh
+        run: |
+          Push-Location src
+          $env:GOOS = "windows"
+          $env:GOARCH = "amd64"
+          $env:CGO_ENABLED = "0"
+          go build -ldflags "-s -w -X main.mode=server" -o ..\C.R.I.S.exe .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go build -ldflags "-s -w -X main.mode=import" -o ..\ImportarDados.exe .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go build -ldflags "-s -w -X main.mode=update" -o ..\AtualizarCRIS.exe .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Pop-Location
+
+      - name: Download portable Node.js
+        shell: pwsh
+        run: |
+          $version = "v22.16.0"
+          $archive = Join-Path $env:RUNNER_TEMP "node.zip"
+          Invoke-WebRequest "https://nodejs.org/dist/$version/node-$version-win-x64.zip" -OutFile $archive
+          Expand-Archive $archive (Join-Path $env:RUNNER_TEMP "node-expanded") -Force
+          New-Item -ItemType Directory -Force node | Out-Null
+          Copy-Item (Join-Path $env:RUNNER_TEMP "node-expanded/node-$version-win-x64/*") node -Recurse -Force
+
+      - name: Validate Homebrew page and local API
+        shell: pwsh
+        run: |
+          $html = Get-Content public/__cris/homebrew-manager.html -Raw
+          $match = [regex]::Match($html, '(?s)<script>(.*?)</script>')
+          if (-not $match.Success) { throw "Script do organizador não encontrado" }
+          $checkFile = Join-Path $env:RUNNER_TEMP "homebrew-manager-check.js"
+          Set-Content -Path $checkFile -Value $match.Groups[1].Value -Encoding utf8
+          & node/node.exe --check $checkFile
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & node/node.exe --check public/__cris/homebrew-inline.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & node/node.exe --check public/assets/CharacterCreation-e142btQN.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & node/node.exe --check public/assets/characterCreationUtils-oS1RCUcs.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & node/node.exe --check public/assets/ClassCard-vB9SFlsm.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & node/node.exe --check public/assets/CharacterSheet-kkbWcUaA.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & node/node.exe --check public/assets/ToastAttack-EJus8BXe.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & node/node.exe --check public/assets/PowerCard-fDs7I7YT.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & node/node.exe --check server/api.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $env:DATA_DIR = Join-Path $env:RUNNER_TEMP "cris-smoke-data"
+          $env:ADMIN_EMAILS = "ci@example.test"
+          $env:PORT = "18765"
+          $env:HOST = "127.0.0.1"
+          $server = Start-Process -FilePath node/node.exe -ArgumentList "server/index.mjs" -WorkingDirectory $PWD -PassThru -WindowStyle Hidden
+          try {
+            $ready = $false
+            for ($i = 0; $i -lt 30; $i++) {
+              try {
+                $health = Invoke-RestMethod "http://127.0.0.1:18765/api/health" -TimeoutSec 2
+                if ($health.ok) { $ready = $true; break }
+              } catch { Start-Sleep -Seconds 1 }
+            }
+            if (-not $ready) { throw "Servidor local não iniciou no teste" }
+            $page = Invoke-WebRequest "http://127.0.0.1:18765/__cris/homebrew-manager.html" -TimeoutSec 5
+            if ($page.StatusCode -ne 200) { throw "Página do organizador não respondeu HTTP 200" }
+
+            $web = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+            $loginBody = @{ email = "ci@example.test"; displayName = "CI" } | ConvertTo-Json -Compress
+            $login = Invoke-RestMethod -Uri "http://127.0.0.1:18765/api/auth/login" -Method Post -WebSession $web -ContentType "application/json" -Body $loginBody
+            $uid = $login.user.uid
+            $folderBody = @{ collection = "homebrewFolders"; data = @{ uid = $uid; name = "CI folder"; parentId = $null } } | ConvertTo-Json -Depth 5 -Compress
+            $folder = Invoke-RestMethod -Uri "http://127.0.0.1:18765/api/fs/add" -Method Post -WebSession $web -ContentType "application/json" -Body $folderBody
+            $powerBody = @{ collection = "homebrewPowers"; data = @{ uid = $uid; name = "CI power"; description = "Description"; homebrewCategory = "classe"; folderId = $folder.doc.id } } | ConvertTo-Json -Depth 5 -Compress
+            $power = Invoke-RestMethod -Uri "http://127.0.0.1:18765/api/fs/add" -Method Post -WebSession $web -ContentType "application/json" -Body $powerBody
+            $queryBody = @{ collection = "homebrewPowers"; filters = @(@{ field = "uid"; op = "=="; value = $uid }) } | ConvertTo-Json -Depth 5 -Compress
+            $query = Invoke-RestMethod -Uri "http://127.0.0.1:18765/api/fs/query" -Method Post -WebSession $web -ContentType "application/json" -Body $queryBody
+            if ($query.docs.Count -ne 1) { throw "Consulta de poderes falhou" }
+            $updateBody = @{ path = $power.doc.path; data = @{ homebrewCategory = "origem" } } | ConvertTo-Json -Depth 5 -Compress
+            Invoke-RestMethod -Uri "http://127.0.0.1:18765/api/fs/update" -Method Post -WebSession $web -ContentType "application/json" -Body $updateBody | Out-Null
+            Invoke-RestMethod -Uri "http://127.0.0.1:18765/api/fs/delete" -Method Post -WebSession $web -ContentType "application/json" -Body (@{ path = $power.doc.path } | ConvertTo-Json -Compress) | Out-Null
+            Invoke-RestMethod -Uri "http://127.0.0.1:18765/api/fs/delete" -Method Post -WebSession $web -ContentType "application/json" -Body (@{ path = $folder.doc.path } | ConvertTo-Json -Compress) | Out-Null
+          } finally {
+            if ($server -and -not $server.HasExited) { Stop-Process -Id $server.Id -Force }
+          }
+
+      - name: Assemble portable package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force pacote, dist | Out-Null
+          robocopy . pacote /E /XD .git dist inno Output pacote src cris-exe-kit data node /XF empacotar.bat .env
+          $copyCode = $LASTEXITCODE
+          if ($copyCode -ge 8) { exit $copyCode }
+          $global:LASTEXITCODE = 0
+          Copy-Item node pacote/node -Recurse -Force
+          Copy-Item C.R.I.S.exe, ImportarDados.exe, AtualizarCRIS.exe pacote/
+          if (Test-Path .env.example) { Copy-Item .env.example pacote/.env.example -Force }
+          if (Test-Path inno/cris.ico) { Copy-Item inno/cris.ico pacote/cris.ico }
+          Compress-Archive -Path pacote/* -DestinationPath dist/C.R.I.S-portatil.zip -Force
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --yes --no-progress
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $compiler = Get-ChildItem "C:/Program Files (x86)/Inno Setup*" -Filter ISCC.exe -Recurse | Select-Object -First 1
+          if (-not $compiler) { throw "ISCC.exe não encontrado" }
+          & $compiler.FullName inno/CRISSetup.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: cris-windows-${{ github.run_number }}
+          path: |
+            AtualizarCRIS.exe
+            C.R.I.S.exe
+            ImportarDados.exe
+            dist/C.R.I.S-portatil.zip
+            dist/C.R.I.S-Setup.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          files: |
+            AtualizarCRIS.exe
+            C.R.I.S.exe
+            ImportarDados.exe
+            dist/C.R.I.S-portatil.zip
+            dist/C.R.I.S-Setup.exe

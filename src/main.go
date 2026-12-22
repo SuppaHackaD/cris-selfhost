@@ -102,6 +102,10 @@ func main() {
 		runImport(dir)
 		return
 	}
+	if mode == "update" {
+		runUpdater(dir)
+		return
+	}
 	runServer(dir)
 }
 

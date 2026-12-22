@@ -128,11 +128,22 @@
     for (var i = 0; i < links.length; i++) {
       var href = links[i].getAttribute('href') || '';
       if (OLD_HOST.test(href)) links[i].setAttribute('href', localize(href));
+      if ((links[i].textContent || '').trim().toLowerCase() === 'organizar') links[i].remove();
     }
+  }
+
+  function loadHomebrewInline() {
+    if (document.getElementById('cris-homebrew-inline-script')) return;
+    var script = document.createElement('script');
+    script.id = 'cris-homebrew-inline-script';
+    script.src = '/__cris/homebrew-inline.js?v=474567b4';
+    script.defer = true;
+    document.head.appendChild(script);
   }
 
   function startFix() {
     fixOldHost();
+    loadHomebrewInline();
     if (!window.MutationObserver || !document.documentElement) return;
     var mo = new MutationObserver(function (muts) {
       for (var i = 0; i < muts.length; i++) {
