@@ -77,7 +77,7 @@
       card.appendChild(tools);
     });
   }
-  function renderTools(host) {
+  function renderTools(host, header) {
     if(host.querySelector('.cris-hb-tools')) return;
     var box=document.createElement('section'); box.className='cris-hb-tools';
     box.innerHTML='<div class="cris-hb-top"><span class="cris-hb-caption">Organização da biblioteca</span><span class="cris-hb-count" id="cris-hb-count"></span></div><div class="cris-hb-cats">'+
@@ -85,7 +85,7 @@
       '</div><div class="cris-hb-bottom"><select class="cris-hb-select" id="cris-hb-folder"><option value="">Todas as pastas</option>'+
       state.folders.map(function(f){return '<option value="'+esc(f.id)+'">'+esc(folderPath(f))+'</option>';}).join('')+
       '</select><button type="button" class="cris-hb-action" id="cris-hb-newfolder">＋ Nova pasta</button><span class="cris-hb-empty">Categoria e pasta são independentes.</span></div>';
-    host.appendChild(box);
+    if(header && header.parentElement===host) header.insertAdjacentElement('afterend',box); else host.appendChild(box);
     box.querySelectorAll('[data-cris-cat]').forEach(function(b){b.addEventListener('click',function(){
       state.category=b.getAttribute('data-cris-cat');
       box.querySelectorAll('[data-cris-cat]').forEach(function(x){x.classList.toggle('active',x===b);});
@@ -122,14 +122,14 @@
     finally { state.busy=false; }
   }
   function enhance() {
-    if(!/homebrew/i.test(location.pathname)) return;
+    var header=document.querySelector('.header-container');
+    if(!header) return;
     var tab=Array.prototype.find.call(document.querySelectorAll('button,a'),function(el){return /habilidades/i.test(el.textContent.trim());});
     if(!tab) return;
-    var host=document.querySelector('.class-abilities-container');
-    if(!host) host=document.querySelector('.class-abilities-content')?.parentElement;
+    var host=header.parentElement;
     if(!host) return;
     if(!state.ready) { load().then(enhance); return; }
-    renderTools(host); renderCardTools(); applyFilter();
+    renderTools(host,header); renderCardTools(); applyFilter();
   }
   var timer;
   function schedule(){clearTimeout(timer);timer=setTimeout(enhance,180);}
