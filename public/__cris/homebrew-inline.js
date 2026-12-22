@@ -124,8 +124,8 @@
   function enhance() {
     var header=document.querySelector('.header-container');
     if(!header) return;
-    var tab=Array.prototype.find.call(document.querySelectorAll('button,a'),function(el){return /habilidades/i.test(el.textContent.trim());});
-    if(!tab) return;
+    // A navegação de subabas é renderizada como elementos Vue, não necessariamente button/a.
+    // O cabeçalho da lista é o ponto estável para ancorar os controles.
     var host=header.parentElement;
     if(!host) return;
     if(!state.ready) { if(!state.busy) load().then(enhance); return; }
