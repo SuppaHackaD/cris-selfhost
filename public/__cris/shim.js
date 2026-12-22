@@ -128,21 +128,21 @@
     for (var i = 0; i < links.length; i++) {
       var href = links[i].getAttribute('href') || '';
       if (OLD_HOST.test(href)) links[i].setAttribute('href', localize(href));
-      // Atalho para o organizador novo, sem alterar a navegação original.
-      if (links[i].textContent.trim() === 'Homebrew' && !document.getElementById('cris-homebrew-manager-link')) {
-        var manager = document.createElement('a');
-        manager.id = 'cris-homebrew-manager-link';
-        manager.className = links[i].className || 'nav-link';
-        manager.href = '/__cris/homebrew-manager.html';
-        manager.textContent = 'Organizar';
-        manager.style.marginLeft = '8px';
-        links[i].parentNode.insertBefore(manager, links[i].nextSibling);
-      }
     }
+  }
+
+  function loadHomebrewInline() {
+    if (document.getElementById('cris-homebrew-inline-script')) return;
+    var script = document.createElement('script');
+    script.id = 'cris-homebrew-inline-script';
+    script.src = '/__cris/homebrew-inline.js';
+    script.defer = true;
+    document.head.appendChild(script);
   }
 
   function startFix() {
     fixOldHost();
+    loadHomebrewInline();
     if (!window.MutationObserver || !document.documentElement) return;
     var mo = new MutationObserver(function (muts) {
       for (var i = 0; i < muts.length; i++) {
