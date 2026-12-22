@@ -90,15 +90,16 @@ async function save(){if(tier<7){alert('Apenas o administrador pode editar o Hom
 async function removeItem(item){if(tier<7){alert('Apenas o administrador pode editar o Homebrew.');return}if(!item||!confirm('Excluir "'+item.name+'"?'))return;try{await api('/api/fs/delete',{path:item.path});await loadData();render()}catch(e){alert(e.message)}}
 async function loadData(){for(const t of types){const r=await api('/api/fs/query',{collection:t.id,filters:[]});items[t.id]=(r.docs||[]).map(d=>({...d.data,id:d.id,path:d.path}));}}
 async function mount(){
-const header=$('.header-container');if(!header||!header.parentElement||$('.cris-hb-tools')||mounting)return;mounting=true;
+const current=$('.cris-hb-tools');if(!/^\\/homebrews\\/?$/.test(window.location.pathname)){if(current)current.remove();return}const page=$('.homebrew-page');if(!page||current||mounting)return;mounting=true;
 const session=await api('/api/auth/session');if(!session.user){mounting=false;return}uid=session.user.uid;
 try{const me=await api('/api/fs/get',{path:'users/'+uid});tier=Number(me.doc?.data?.tier||0)}catch(_){}
 const box=document.createElement('section');box.className='cris-hb-tools';box.innerHTML='<div class="cris-hb-top"><div><h3>Biblioteca Homebrew</h3><div class="cris-hb-muted">Organize poderes e crie conteúdo personalizado para suas campanhas.</div></div><span class="cris-hb-chip">C.R.I.S. · HOMEBREW</span></div><div class="cris-hb-tabs"></div><p class="cris-hb-hint cris-hb-muted"></p><div class="cris-hb-toolbar"><button class="primary" data-new>＋ Novo conteúdo</button><span class="cris-hb-muted">Formulários por tipo, com editor avançado para campos complexos.</span></div><div class="cris-hb-list"></div><div class="cris-hb-editor" hidden><h3 class="cris-hb-editor-title">Novo conteúdo</h3><div class="cris-hb-fields"></div><details class="cris-hb-advanced"><summary>Editor avançado (JSON)</summary><textarea class="cris-hb-json" spellcheck="false"></textarea><div class="cris-hb-toolbar"><button type="button" data-refresh-fields>Recarregar formulário a partir do JSON</button></div></details><div class="cris-hb-toolbar"><button class="primary" data-save>Salvar</button><button data-cancel>Cancelar</button></div></div>';
-header.parentElement.insertBefore(box,header.nextSibling);
+const tabs=page.querySelector('.tab-nav-container');page.insertBefore(box,tabs||page.firstChild);
 box.querySelector('[data-new]').onclick=()=>openEditor(null);box.querySelector('[data-save]').onclick=save;box.querySelector('[data-refresh-fields]').onclick=()=>{try{editing.data=JSON.parse(box.querySelector('.cris-hb-json').value);paintFields()}catch(e){alert('JSON inválido: '+e.message)}};box.querySelector('[data-cancel]').onclick=()=>{editing=null;render()};
 await loadData();if(tier<7)box.querySelector('[data-new]').hidden=true;render();mounting=false;
 }
 function boot(){mount().catch(e=>{mounting=false;console.warn('[C.R.I.S.] Homebrew:',e)})}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
-new MutationObserver(()=>{if(!$('.cris-hb-tools'))boot()}).observe(document.documentElement,{childList:true,subtree:true});
+new MutationObserver(()=>boot()).observe(document.documentElement,{childList:true,subtree:true});
+window.addEventListener('popstate',boot);
 })();
