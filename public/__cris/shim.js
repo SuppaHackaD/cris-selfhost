@@ -128,6 +128,7 @@
     for (var i = 0; i < links.length; i++) {
       var href = links[i].getAttribute('href') || '';
       if (OLD_HOST.test(href)) links[i].setAttribute('href', localize(href));
+      if ((links[i].textContent || '').trim().toLowerCase() === 'organizar' && /homebrew/i.test((links[i].parentNode && links[i].parentNode.textContent) || '')) links[i].remove();
     }
   }
 
