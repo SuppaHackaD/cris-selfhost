@@ -24,6 +24,9 @@
     '.cris-hb-select{min-width:190px;max-width:100%;background:#111!important;color:#eee!important;border:1px solid #39313f!important;border-radius:3px;padding:8px 10px}',
     '.cris-hb-action{background:transparent!important;border:1px solid #70409a!important;color:#d7b5f4!important;border-radius:3px;padding:8px 11px;font-size:12px}',
     '.cris-hb-action:hover{background:#38234b!important}',
+    '.cris-hb-card-tools{display:flex;gap:8px;flex-wrap:wrap;padding:9px 10px;margin-top:7px;background:#17151b;border-left:2px solid #8740c5;border-radius:2px}',
+    '.cris-hb-card-tools label{font-size:11px;color:#aaa;display:flex;align-items:center;gap:6px}',
+    '.cris-hb-card-tools select{max-width:220px;background:#101010;color:#eee;border:1px solid #39313f;border-radius:3px;padding:5px;font-size:11px}',
     '.cris-hb-empty{color:#999;font-size:12px;margin-left:auto}',
     '@media(max-width:600px){.cris-hb-tools{padding:.75rem}.cris-hb-bottom>*{flex:1}.cris-hb-select{width:100%}}'
   ].join('');
@@ -62,7 +65,7 @@
     var count=document.getElementById('cris-hb-count');
     if(count) count.textContent=visible+' habilidade(s) exibida(s)';
   }
-  function renderTools(host) {
+  function renderCardTools() {\n    Array.prototype.forEach.call(document.querySelectorAll('.class-abilitie-card'),function(card){\n      var id=cardId(card), p=state.powers.find(function(x){return x.id===id;}); if(!p || card.querySelector('.cris-hb-card-tools')) return;\n      var tools=document.createElement('div'); tools.className='cris-hb-card-tools';\n      tools.innerHTML='<label>Categoria <select data-cris-power-category><option value="origem">Origem</option><option value="classe">Classe</option><option value="trilha">Trilha</option><option value="geral">Geral</option></select></label><label>Pasta <select data-cris-power-folder><option value="">Sem pasta</option>'+state.folders.map(function(f){return '<option value="'+esc(f.id)+'">'+esc(folderPath(f))+'</option>';}).join('')+'</select></label>';\n      var cat=tools.querySelector('[data-cris-power-category]'), folder=tools.querySelector('[data-cris-power-folder]'); cat.value=category(p); folder.value=p.folderId||'';\n      async function save(changes,select){select.disabled=true;try{await api('/api/fs/update',{path:p.path,data:changes});Object.assign(p,changes);applyFilter();}catch(e){window.alert(e.message);select.value=select.dataset.previous||'';}finally{select.disabled=false;}}\n      cat.addEventListener('focus',function(){cat.dataset.previous=cat.value;}); folder.addEventListener('focus',function(){folder.dataset.previous=folder.value;});\n      cat.addEventListener('change',function(){save({homebrewCategory:cat.value},cat);}); folder.addEventListener('change',function(){save({folderId:folder.value||null},folder);});\n      card.appendChild(tools);\n    });\n  }\n  function renderTools(host) {
     if(host.querySelector('.cris-hb-tools')) return;
     var box=document.createElement('section'); box.className='cris-hb-tools';
     box.innerHTML='<div class="cris-hb-top"><span class="cris-hb-caption">Organização da biblioteca</span><span class="cris-hb-count" id="cris-hb-count"></span></div><div class="cris-hb-cats">'+
@@ -113,7 +116,7 @@
     if(!host) host=document.querySelector('.class-abilities-content')?.parentElement;
     if(!host) return;
     if(!state.ready) { load().then(enhance); return; }
-    renderTools(host); applyFilter();
+    renderTools(host); renderCardTools(); applyFilter();
   }
   var timer;
   function schedule(){clearTimeout(timer);timer=setTimeout(enhance,180);}
