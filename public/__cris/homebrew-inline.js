@@ -128,7 +128,7 @@
     if(!tab) return;
     var host=header.parentElement;
     if(!host) return;
-    if(!state.ready) { load().then(enhance); return; }
+    if(!state.ready) { if(!state.busy) load().then(enhance); return; }
     renderTools(host,header); renderCardTools(); applyFilter();
   }
   var timer;
